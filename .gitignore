@@ -1,0 +1,32 @@
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.xdv
+*.nav
+*.snm
+*.vrb
+*.lof
+*.lot
+*.idx
+*.ilg
+*.ind
+*.ist
+
+# Generated top-level PDFs; keep source PDFs in pdf/
+/*.pdf
+
+# Temporary/editor files
+*.bak
+*.swp
+*~
+.DS_Store
+Thumbs.db

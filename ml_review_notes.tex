@@ -1,0 +1,4005 @@
+% !TEX program = xelatex
+\documentclass[UTF8,12pt]{ctexart}
+
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue,
+  citecolor=blue
+}
+
+\setlist[itemize]{itemsep=0.2em,topsep=0.2em}
+\setlist[enumerate]{itemsep=0.2em,topsep=0.2em}
+
+\title{机器学习复习笔记}
+\author{}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+
+\section{机器学习概述与基本框架}
+
+\subsection{人工智能发展史（考点：时间线与代表模型）}
+
+理解机器学习要先放到人工智能的发展脉络中。老师按“人们对 AI 的认识如何变化”来串联：
+
+\begin{itemize}
+  \item \textbf{1950 年代}：图灵提出“可计算智能”与图灵测试；同时出现机器学习概念与最早的人工神经网络雏形。此时用数字电路/逻辑运算模拟人脑。
+  \item \textbf{1970--80 年代（知识驱动）}：认为“智能 = 知识”。把人类专家的知识整理成\textbf{规则}，配上推理引擎，形成\textbf{专家系统}。核心是“规则 + 推理”。
+  \item \textbf{1990 年代（数据驱动）}：认知发生重大转变——\textbf{数据比规则更重要，知识蕴含在数据中}。出现\textbf{统计机器学习}，用统计技术从大量数据中提炼模型做预测。今天大量经典算法都诞生于此时。
+  \item \textbf{2012 年（深度学习）}：人工神经网络借助深层结构爆发，进入深度学习时代，靠大量数据训练实现智能跃升。
+  \item \textbf{2022 年（大模型）}：以 ChatGPT 为起点进入大模型（LLM）时代。
+\end{itemize}
+
+\textbf{三个概念的包含关系}：人工智能 $\supset$ 机器学习 $\supset$ 深度学习。机器学习是“从输入输出样本中学习统计规律”的一类 AI 技术；深度学习是机器学习的一个分支，特点是\textbf{自动学习数据的表征（特征）}。
+
+\subsection{为什么要机器学习：与传统编程的对比}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+ & 输入 & 输出 \\
+\midrule
+传统编程 & 数据 + 程序（规则） & 结果 \\
+机器学习 & 数据 + 结果（标签） & 程序（规律/模型） \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+传统编程要求人把所有决策逻辑/规则\textbf{显式}写出来。但像图像识别、垃圾邮件判别这类任务，特征极其丰富甚至抽象，规则难以穷举。机器学习的思想是：\textbf{不人工编写决策逻辑，而是喂给计算机数据，让它自动从数据中总结出解决过程}。一句话——“不用编程就能完成任务的能力”。
+
+\subsection{机器学习的四大核心要素（高频考点）}
+
+老师用“人类如何学习”类比计算机学习，引出四个要素。给定数据集 $D=\{(x_i,y_i)\}_{i=1}^n$，其中 $x$ 是输入，$y$ 是目标：
+
+\begin{enumerate}
+  \item \textbf{数据}：学习的来源（对应人类“查文献/找资料”）。没有数据就没有学习。
+  \item \textbf{模型}：对数据规律的\textbf{合理假设}，即输入如何映射到输出的函数 $f_\theta(x)$。例如线性假设 $y=wx+b$，其中 $w,b$（统一记为参数 $\theta$）可调。
+  \item \textbf{损失函数}：衡量模型预测与真实目标的\textbf{偏差}，告诉我们“什么样的模型最好”（对应人类“考试”）。例如均方误差 $\frac{1}{2}(f(x)-y)^2$。注意：损失函数只定义目标，\textbf{不告诉如何达到}目标。
+  \item \textbf{优化算法}：在参数空间中寻找使损失最小的 $\theta$ 的过程（对应人类“错题总结/改进”），即 $\theta^*=\arg\min_\theta L(\theta)$。
+\end{enumerate}
+
+\textbf{完整定义}：机器学习是一种人工智能技术，使机器在无需显式编程的情况下，通过从数据中自动发现潜在的统计规律（模型），并不断优化自身性能（优化算法），以实现特定目标（最小化损失函数）。
+
+\subsection{向量化：一切数据皆向量}
+
+无论原始数据多复杂（图像、文本、语音、结构化数据），都可通过\textbf{向量化}转成高维空间中的点，再交给统计模型处理。常见做法：
+\begin{itemize}
+  \item \textbf{图像}：像素矩阵直接平铺成向量；或提取笔画/颜色/形状等特征。
+  \item \textbf{语音}：按固定频率采样，记录每个时间片的振幅，按序排成向量。
+\end{itemize}
+
+\subsection{构建机器学习系统的流程}
+
+构建步骤（以“水果分类”自动售卖为例）：
+\begin{enumerate}
+  \item \textbf{考虑数据可行性}：数据在哪、能收集多少、代价与质量如何（并人工打标签）。
+  \item \textbf{数据预处理}：去除背景、尺度、光照等噪声与缺陷。
+  \item \textbf{向量化/特征提取}：如提取颜色、形状、大小，得到每张图的特征向量。
+  \item \textbf{选择模型}：对数据做合理假设（如线性可分）。
+  \item \textbf{选择损失函数}与\textbf{优化/训练算法}：训练得到最优参数。
+  \item \textbf{评估}：用新样本测试，计算准确度等指标。
+\end{enumerate}
+归纳为三阶段：\textbf{数据准备 $\to$ 模型训练 $\to$ 模型评估}。
+
+\subsection{机器学习算法的三大分类}
+
+\begin{itemize}
+  \item \textbf{监督学习（有老师）}：每个数据都有标签，学习“数据 $\to$ 标签”的映射。两大子类：
+    \begin{itemize}
+      \item \textbf{分类}：预测离散类别（占监督学习的大半）。
+      \item \textbf{回归}：预测连续数值（如车速、成绩）。
+    \end{itemize}
+  \item \textbf{无监督学习（无老师）}：只有数据没有标签，学习数据内在结构/规律。典型问题：
+    \begin{itemize}
+      \item \textbf{聚类}：按相似性把数据分组（如图像区域聚类）。
+      \item \textbf{降维}：找出数据最关键的特征维度（如人脸的区分性特征）。
+      \item \textbf{概率密度估计}：估计数据分布，是用 AI 生成图像/视频的原理基础（学到真实密度后“抛骰子”采样生成）。
+      \item \textbf{异常检测}：找出数据中的异常点。
+    \end{itemize}
+  \item \textbf{强化学习（试错/刷题模式）}：\textbf{智能体（agent）}与\textbf{环境（environment）}交互。环境给出\textbf{状态}，智能体采取\textbf{动作}，环境返回\textbf{奖励}。学习“状态 $\to$ 动作”的策略，目标是\textbf{最大化长期回报}。例：小孩学走路、老鼠走迷宫。
+\end{itemize}
+类比考试：监督学习=做题给答案；无监督学习=只发题让你找规律；强化学习=刷题只给分数，靠不断试错逼近满分。
+
+\subsection{泛化与过拟合（核心考点）}
+
+\textbf{学习的本质}是希望模型学到\textbf{普遍规律}而非死记\textbf{特定细节}。用一个新样本（数据集里没见过的苹果图）即可检验：好模型应凭“苹果的普遍特征”判断它是苹果。
+
+\begin{itemize}
+  \item \textbf{过拟合（overfitting）}：模型\textbf{太复杂}，把训练数据的噪声/细节都记住了，训练误差很小甚至为 0，但缺乏\textbf{泛化性}，在没见过的新数据上表现差。
+  \item \textbf{欠拟合（underfitting）}：模型\textbf{太简单}，连数据的基本规律都没学到。
+  \item 理想：既不过拟合也不欠拟合，抓住数据的总体趋势。
+\end{itemize}
+
+\textbf{规律}：模型复杂度越高越容易过拟合。\textbf{判断方法}：训练时监控模型在\textbf{未知数据（验证集）}上的误差——若验证误差开始上升，即为过拟合迹象。
+
+\subsubsection{欠拟合与过拟合的现象和处理}
+
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+问题 & 训练集表现 & 验证/测试集表现 & 本质原因 \\
+\midrule
+欠拟合 & 差 & 差 & 模型太简单，基本规律没学到 \\
+过拟合 & 好 & 差 & 模型太复杂，记住噪声和细节 \\
+理想拟合 & 好 & 好 & 学到可泛化规律 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{欠拟合的典型现象}：
+\begin{itemize}
+  \item 训练误差和验证误差都很高；
+  \item 模型对训练样本也预测不好；
+  \item 决策边界过于简单，例如用一条直线拟合明显非线性的分类边界；
+  \item 继续训练仍可能下降，说明模型还没有学充分。
+\end{itemize}
+
+\textbf{避免欠拟合的方法}：
+\begin{itemize}
+  \item 换更复杂的模型，如从线性模型换成核 SVM、决策树、神经网络；
+  \item 增加有效特征或做特征交叉；
+  \item 减小过强的正则化；
+  \item 训练更久，或调整学习率使优化更充分。
+\end{itemize}
+
+\textbf{过拟合的典型现象}：
+\begin{itemize}
+  \item 训练误差持续降低，但验证误差下降到某点后开始上升；
+  \item 训练准确率很高，验证/测试准确率明显较低；
+  \item 模型对噪声、异常点、个别训练样本非常敏感；
+  \item 决策边界过于弯曲复杂，贴着训练点走。
+\end{itemize}
+
+\textbf{避免过拟合的方法}：
+\begin{itemize}
+  \item 增加数据或使用数据增强；
+  \item 使用 L1/L2 正则化、Dropout、权重衰减；
+  \item 早停，根据验证集误差选择训练轮数；
+  \item 降低模型复杂度，如剪枝、减少隐藏层/神经元；
+  \item 做训练/验证/测试划分或交叉验证，避免用测试集反复调参。
+\end{itemize}
+
+\textbf{现实类比（驾考宝典）}：不复习只猜“三短一长选最长”=欠拟合（没学规律，不及格）；认真总结“遇特殊情况选谨慎选项”=刚好学到规律（90 分）；把每道错题强记成零碎规则=过拟合（卷面 100 分但不会开车）。
+
+\subsection{避免过拟合的方法}
+
+\begin{enumerate}
+  \item \textbf{增加训练数据}：数据变复杂后模型相对变简单，变相降低模型复杂度，逼模型只能学规律。
+  \item \textbf{正则化}：惩罚模型复杂度。对参数 $w$ 加约束：
+    \begin{itemize}
+      \item \textbf{L2 正则}（岭）：在损失中加 $\lambda\|w\|_2^2$，抑制参数剧烈波动。
+      \item \textbf{L1 正则}（Lasso）：加 $\lambda\|w\|_1$，使参数\textbf{稀疏}（多数为 0）。
+    \end{itemize}
+    带正则的目标：$L(\theta)=L_{\text{data}}(\theta)+\lambda\,\Omega(w)$，$\lambda$ 为调和系数。
+  \item \textbf{数据划分与交叉验证}：把数据分成\textbf{训练集 / 验证集 / 测试集}（类比：平时练习 / 模拟考 / 高考）。训练用训练集，验证集模拟测试以监控过拟合，测试集只在最后评估真实性能。数据少时用\textbf{交叉验证}（数据分块轮流当验证集），让所有数据都被训练和验证。
+  \item \textbf{早停（early stopping）}：训练中若验证误差连续若干次不再下降（开始上升），即停止。
+  \item \textbf{引入先验知识/规则}。
+\end{enumerate}
+\textbf{没有免费的午餐}：不存在通用于一切场景的完美模型，调试是针对具体数据/任务的折中平衡。
+
+\section{监督学习基础}
+
+\subsection{线性回归：从机器学习视角走完全流程}
+
+\textbf{回归}的本义：测量值有误差、得不到真实值，于是用大量测量结果\textbf{回归到真实值}。统计上，回归是描述一个因变量与若干自变量关系的方法。它既能做\textbf{预测}（如由前一周空气状况预测下一周），也能做\textbf{归因分析}（把数据按因子 $x_1,x_2,\dots$ 加权分解）。
+
+\textbf{模型}：线性回归用线性函数拟合观测数据，
+\[
+f(x)=w^\top x + w_0,
+\]
+$w$ 为系数，$w_0$ 为常数项（截距，函数一般不过原点）。逻辑很简单：输入 $x$，加权得到预测数值 $\hat y$。
+
+\textbf{损失函数（均方误差 MSE）}：设目标值 $r$、预测值 $y=f(x)$。单样本误差 $\tfrac{1}{2}(r-y)^2$（系数 $\tfrac12$ 仅为求导方便，不影响最优解）。整个数据集：
+\[
+L(w,w_0)=\frac{1}{n}\sum_{i=1}^{n}\frac{1}{2}\big(r_i-(w^\top x_i+w_0)\big)^2.
+\]
+
+\textbf{正规方程（解析解）}：把样本写成矩阵 $X$（每行一个样本，含一列常数 1）、目标向量 $r$。对 $w$ 求导令其为零，整理得
+\[
+X^\top X\,w = X^\top r \;\Longrightarrow\; w^* = (X^\top X)^{-1}X^\top r.
+\]
+即对 $X^\top X$ 求逆乘到左边、系数消去后得到最优 $w$。当 $X^\top X$ 不可逆或维度很高时，改用\textbf{梯度下降}迭代求解（见后续优化章节）。
+
+线性回归虽简单，却包含机器学习的\textbf{全部四要素}（数据、模型、损失、优化），是梳理整个学习流程的最佳入门模型。
+
+\subsection{决策树训练算法：ID3、C4.5、CART}
+
+决策树的训练过程本质上是在每个节点选择一个属性进行划分，使得划分后的子节点尽可能“纯”。不同算法的核心区别在于如何衡量“纯度提升”。
+
+\subsubsection{例子数据}
+
+考虑一个是否打球的二分类任务，标签 $Y \in \{\text{是}, \text{否}\}$：
+
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+样本 & 天气 & 是否有风 & 打球 \\
+\midrule
+1 & 晴 & 否 & 否 \\
+2 & 晴 & 是 & 否 \\
+3 & 阴 & 否 & 是 \\
+4 & 雨 & 否 & 是 \\
+5 & 雨 & 是 & 否 \\
+6 & 阴 & 是 & 是 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+总体中有 $3$ 个“是”和 $3$ 个“否”，因此标签熵为
+\[
+H(Y)=-\frac{3}{6}\log_2\frac{3}{6}-\frac{3}{6}\log_2\frac{3}{6}=1.
+\]
+
+\subsubsection{ID3：基于信息增益}
+
+ID3 使用\textbf{信息增益}选择划分属性。信息增益越大，说明划分后不确定性下降越多。
+\[
+\operatorname{Gain}(D,A)=H(D)-H(D \mid A),
+\]
+其中
+\[
+H(D \mid A)=\sum_{v \in \mathcal{V}(A)}\frac{|D_v|}{|D|}H(D_v).
+\]
+
+以属性“天气”为例：
+\begin{itemize}
+  \item 天气=晴：2 个样本，标签全为“否”，熵为 $0$；
+  \item 天气=阴：2 个样本，标签全为“是”，熵为 $0$；
+  \item 天气=雨：2 个样本，1 个“是”、1 个“否”，熵为 $1$。
+\end{itemize}
+因此
+\[
+H(D \mid \text{天气})=\frac{2}{6}\cdot 0+\frac{2}{6}\cdot 0+\frac{2}{6}\cdot 1=\frac{1}{3},
+\]
+\[
+\operatorname{Gain}(D,\text{天气})=1-\frac{1}{3}=\frac{2}{3}.
+\]
+
+再看属性“是否有风”：
+\begin{itemize}
+  \item 有风=否：3 个样本，其中 2 个“是”、1 个“否”；
+  \item 有风=是：3 个样本，其中 1 个“是”、2 个“否”。
+\end{itemize}
+两个子集的熵都为
+\[
+-\frac{2}{3}\log_2\frac{2}{3}-\frac{1}{3}\log_2\frac{1}{3}\approx 0.918,
+\]
+所以
+\[
+H(D \mid \text{是否有风})\approx 0.918,\quad
+\operatorname{Gain}(D,\text{是否有风})\approx 0.082.
+\]
+
+因此 ID3 会优先选择“天气”作为根节点。
+
+\paragraph{特点}
+\begin{itemize}
+  \item 优点：直观，选择让标签不确定性下降最多的属性。
+  \item 缺点：偏好取值较多的属性。例如“学号”这类属性可能把每个样本单独分开，信息增益很高，但泛化能力很差。
+\end{itemize}
+
+\subsubsection{C4.5：基于信息增益率}
+
+C4.5 用\textbf{信息增益率}缓解 ID3 偏好多取值属性的问题：
+\[
+\operatorname{GainRatio}(D,A)=
+\frac{\operatorname{Gain}(D,A)}{\operatorname{IV}(A)},
+\]
+其中 $\operatorname{IV}(A)$ 是属性 $A$ 的固有值：
+\[
+\operatorname{IV}(A)=-\sum_{v \in \mathcal{V}(A)}\frac{|D_v|}{|D|}
+\log_2\frac{|D_v|}{|D|}.
+\]
+
+仍以“天气”为例，三个取值“晴、阴、雨”各有 2 个样本：
+\[
+\operatorname{IV}(\text{天气})
+=-3\cdot \frac{2}{6}\log_2\frac{2}{6}
+=\log_2 3 \approx 1.585.
+\]
+所以
+\[
+\operatorname{GainRatio}(D,\text{天气})
+=\frac{0.667}{1.585}\approx 0.421.
+\]
+
+如果有一个“样本编号”属性，每个样本编号都不同，那么它可以把每个样本单独分到一个叶子节点，信息增益可能非常高；但它的 $\operatorname{IV}$ 也很大，因此信息增益率会惩罚这种“取值过多但没有泛化意义”的属性。
+
+\paragraph{特点}
+\begin{itemize}
+  \item 相比 ID3，更不容易被高基数属性误导。
+  \item 实际选择时，C4.5 通常不是简单选择增益率最大的属性，而是先筛掉信息增益低于平均水平的属性，再在剩余属性中选增益率最大的属性，避免过度偏向取值太少的属性。
+\end{itemize}
+
+\subsubsection{CART：基于 Gini 指数}
+
+CART 使用\textbf{Gini 指数}衡量节点不纯度：
+\[
+\operatorname{Gini}(D)=1-\sum_{k=1}^{K}p_k^2,
+\]
+其中 $p_k$ 是第 $k$ 类样本在集合 $D$ 中的比例。二分类时，如果正类比例为 $p$，则
+\[
+\operatorname{Gini}(D)=1-p^2-(1-p)^2=2p(1-p).
+\]
+
+对属性 $A$ 划分后的 Gini 指数为
+\[
+\operatorname{GiniIndex}(D,A)=
+\sum_{v \in \mathcal{V}(A)}\frac{|D_v|}{|D|}\operatorname{Gini}(D_v).
+\]
+CART 选择使 $\operatorname{GiniIndex}(D,A)$ 最小的划分。
+
+以“天气”为例：
+\begin{itemize}
+  \item 晴：全为“否”，$\operatorname{Gini}=0$；
+  \item 阴：全为“是”，$\operatorname{Gini}=0$；
+  \item 雨：1 个“是”、1 个“否”，$\operatorname{Gini}=1-(1/2)^2-(1/2)^2=0.5$。
+\end{itemize}
+所以
+\[
+\operatorname{GiniIndex}(D,\text{天气})
+=\frac{2}{6}\cdot0+\frac{2}{6}\cdot0+\frac{2}{6}\cdot0.5
+=\frac{1}{6}\approx0.167.
+\]
+
+对于“是否有风”，两个子集都是 3 个样本，其中类别比例为 $2:1$：
+\[
+\operatorname{Gini}=1-\left(\frac{2}{3}\right)^2-\left(\frac{1}{3}\right)^2
+=\frac{4}{9}.
+\]
+因此
+\[
+\operatorname{GiniIndex}(D,\text{是否有风})
+=\frac{3}{6}\cdot\frac{4}{9}+\frac{3}{6}\cdot\frac{4}{9}
+=\frac{4}{9}\approx0.444.
+\]
+
+因为 $0.167 < 0.444$，CART 也会选择“天气”作为根节点。
+
+\paragraph{特点}
+\begin{itemize}
+  \item CART 默认生成二叉树，即使某个属性有多个取值，也会寻找一个二分划分方式。
+  \item 分类树常用 Gini 指数，回归树常用平方误差作为划分准则。
+  \item Gini 不需要计算对数，计算上通常比熵更简单。
+\end{itemize}
+
+\subsubsection{三者对比}
+
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+算法 & 划分准则 & 树结构 & 主要特点 \\
+\midrule
+ID3 & 信息增益最大 & 多叉树 & 简单直观，但偏好多取值属性 \\
+C4.5 & 信息增益率最大 & 多叉树 & 修正多取值属性偏好，可处理连续值和缺失值 \\
+CART & Gini 指数最小 & 二叉树 & 分类和回归都可用，工程中很常见 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+记忆方式：
+\[
+\text{ID3 看 Gain，C4.5 看 Gain Ratio，CART 看 Gini。}
+\]
+
+\subsubsection{决策树适合什么场景}
+
+决策树适合\textbf{结构化表格数据}，尤其适合需要解释规则的分类/回归任务。它输出的模型天然是“如果……那么……”的规则链，例如：
+\[
+\text{如果天气=阴，则打球=是。}
+\]
+
+\textbf{适合使用决策树的情况}：
+\begin{itemize}
+  \item 特征是离散值或可分箱的连续值，如年龄段、职业、天气、是否点击；
+  \item 需要可解释性，例如信贷审批、医疗辅助判断、运营规则分析；
+  \item 数据中存在非线性规则或特征交互，例如“只有当 A 和 B 同时满足时才属于某类”；
+  \item 希望快速得到一个 baseline，理解哪些特征对分类最重要。
+\end{itemize}
+
+\textbf{不太适合的情况}：
+\begin{itemize}
+  \item 高维稀疏数据或连续高维感知数据，如原始图像、语音波形；
+  \item 样本噪声很大且不做剪枝时，单棵树容易过拟合；
+  \item 需要非常平滑的决策边界时，树模型边界是分段阶梯状的。
+\end{itemize}
+
+工程中通常不用单棵树追求最优效果，而使用随机森林、GBDT、XGBoost 等树集成方法。单棵树更适合讲清楚规则和做可解释 baseline。
+
+\subsection{随机森林：手搓一个小例子}
+
+随机森林（Random Forest）可以理解为“很多棵随机训练出来的决策树一起投票”。它的核心有两层随机性：
+\begin{itemize}
+  \item \textbf{样本随机}：每棵树从原训练集里做有放回抽样（bootstrap sampling）。
+  \item \textbf{特征随机}：每个节点分裂时，不看所有特征，只随机看一部分特征。
+\end{itemize}
+
+\subsubsection{原始数据}
+
+考虑一个水果分类任务，标签为 $\{\text{苹果}, \text{香蕉}\}$。为了手算方便，特征都离散化：
+
+\begin{center}
+\begin{tabular}{ccccc}
+\toprule
+样本 & 颜色 & 形状 & 口感 & 类别 \\
+\midrule
+1 & 红 & 圆 & 脆 & 苹果 \\
+2 & 红 & 圆 & 脆 & 苹果 \\
+3 & 绿 & 圆 & 脆 & 苹果 \\
+4 & 黄 & 长 & 软 & 香蕉 \\
+5 & 黄 & 长 & 软 & 香蕉 \\
+6 & 绿 & 长 & 软 & 香蕉 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+现在训练一个只有 $3$ 棵树的小随机森林。真实随机森林会有很多棵树，例如 $100$ 棵、$500$ 棵，这里只用 $3$ 棵方便手算。
+
+\subsubsection{第一步：有放回抽样}
+
+每棵树都从原始 6 条样本里抽 6 次，抽完放回，所以同一个样本可以重复出现，也可能有样本完全没被抽到。
+
+\begin{center}
+\begin{tabular}{cl}
+\toprule
+树 & Bootstrap 训练集 \\
+\midrule
+$T_1$ & $\{1,2,3,4,4,5\}$ \\
+$T_2$ & $\{1,1,3,5,6,6\}$ \\
+$T_3$ & $\{2,3,4,5,5,6\}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+例如 $T_1$ 中样本 4 被抽到了两次，样本 6 没有被抽到。这就是 bootstrap 的效果。
+
+\subsubsection{第二步：每棵树随机选特征并分裂}
+
+为了手搓简单，假设每棵树的根节点只随机看 $2$ 个特征，然后用 Gini 指数选择更好的那个特征。
+
+\paragraph{树 $T_1$}
+
+$T_1$ 的训练集是 $\{1,2,3,4,4,5\}$，其中苹果 3 个，香蕉 3 个。假设根节点随机抽到的候选特征是
+\[
+\{\text{颜色}, \text{口感}\}.
+\]
+
+看“口感”：
+\begin{itemize}
+  \item 脆：样本 $\{1,2,3\}$，全是苹果，$\operatorname{Gini}=0$；
+  \item 软：样本 $\{4,4,5\}$，全是香蕉，$\operatorname{Gini}=0$。
+\end{itemize}
+所以
+\[
+\operatorname{GiniIndex}(D,\text{口感})=0.
+\]
+这是完美划分，因此 $T_1$ 可以学到规则：
+\[
+T_1(x)=
+\begin{cases}
+\text{苹果}, & \text{口感=脆},\\
+\text{香蕉}, & \text{口感=软}.
+\end{cases}
+\]
+
+\paragraph{树 $T_2$}
+
+$T_2$ 的训练集是 $\{1,1,3,5,6,6\}$。假设根节点随机抽到的候选特征是
+\[
+\{\text{颜色}, \text{形状}\}.
+\]
+
+看“形状”：
+\begin{itemize}
+  \item 圆：样本 $\{1,1,3\}$，全是苹果，$\operatorname{Gini}=0$；
+  \item 长：样本 $\{5,6,6\}$，全是香蕉，$\operatorname{Gini}=0$。
+\end{itemize}
+所以 $T_2$ 学到规则：
+\[
+T_2(x)=
+\begin{cases}
+\text{苹果}, & \text{形状=圆},\\
+\text{香蕉}, & \text{形状=长}.
+\end{cases}
+\]
+
+\paragraph{树 $T_3$}
+
+$T_3$ 的训练集是 $\{2,3,4,5,5,6\}$。假设根节点随机抽到的候选特征是
+\[
+\{\text{颜色}, \text{形状}\}.
+\]
+
+看“颜色”：
+\begin{itemize}
+  \item 红：样本 $\{2\}$，苹果，$\operatorname{Gini}=0$；
+  \item 黄：样本 $\{4,5,5\}$，香蕉，$\operatorname{Gini}=0$；
+  \item 绿：样本 $\{3,6\}$，1 个苹果、1 个香蕉，$\operatorname{Gini}=0.5$。
+\end{itemize}
+因此
+\[
+\operatorname{GiniIndex}(D,\text{颜色})
+=\frac{1}{6}\cdot0+\frac{3}{6}\cdot0+\frac{2}{6}\cdot0.5
+=\frac{1}{6}.
+\]
+
+看“形状”：
+\begin{itemize}
+  \item 圆：样本 $\{2,3\}$，全是苹果，$\operatorname{Gini}=0$；
+  \item 长：样本 $\{4,5,5,6\}$，全是香蕉，$\operatorname{Gini}=0$。
+\end{itemize}
+所以
+\[
+\operatorname{GiniIndex}(D,\text{形状})=0.
+\]
+因此 $T_3$ 选择“形状”，学到和 $T_2$ 类似的规则。
+
+\subsubsection{第三步：对新样本投票}
+
+现在来了一个新水果：
+\[
+x=(\text{颜色=绿},\ \text{形状=圆},\ \text{口感=脆}).
+\]
+
+三棵树分别预测：
+\begin{center}
+\begin{tabular}{clc}
+\toprule
+树 & 使用的主要规则 & 预测 \\
+\midrule
+$T_1$ & 口感=脆 $\Rightarrow$ 苹果 & 苹果 \\
+$T_2$ & 形状=圆 $\Rightarrow$ 苹果 & 苹果 \\
+$T_3$ & 形状=圆 $\Rightarrow$ 苹果 & 苹果 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+投票结果：
+\[
+\text{苹果}:3,\quad \text{香蕉}:0.
+\]
+因此随机森林最终预测：
+\[
+\hat{y}=\text{苹果}.
+\]
+
+再看另一个新水果：
+\[
+x'=(\text{颜色=绿},\ \text{形状=长},\ \text{口感=脆}).
+\]
+这时：
+\begin{itemize}
+  \item $T_1$ 看口感，预测苹果；
+  \item $T_2$ 看形状，预测香蕉；
+  \item $T_3$ 看形状，预测香蕉。
+\end{itemize}
+投票结果：
+\[
+\text{苹果}:1,\quad \text{香蕉}:2.
+\]
+所以最终预测：
+\[
+\hat{y}'=\text{香蕉}.
+\]
+
+\subsubsection{为什么随机森林通常比单棵树稳}
+
+单棵决策树容易因为训练集的一点变化就长出完全不同的结构，方差较大。随机森林通过 bootstrap 训练多棵不同的树，再做多数投票，相当于把很多高方差模型平均起来，因此预测更稳定。
+
+它的直观优势是：
+\begin{itemize}
+  \item 每棵树看到的数据不完全一样，错误不会完全相同；
+  \item 每次分裂看到的特征不完全一样，树和树之间相关性降低；
+  \item 多数投票可以抵消部分单棵树的错误。
+\end{itemize}
+
+记忆方式：
+\[
+\text{随机森林}=\text{Bagging 有放回抽样}+\text{随机特征选择}+\text{多棵树投票}.
+\]
+
+\subsection{K 近邻（KNN）与距离度量}
+
+\textbf{基本思想}：对一个待分类样本，找到训练集中离它最近的 $k$ 个邻居，让邻居\textbf{投票}，多数属于哪类就判为哪类。KNN \textbf{无需训练}（惰性学习），算法本身就是一次距离计算。
+
+\subsubsection{算法步骤}
+\begin{enumerate}
+  \item 确定 $k$（看几个邻居）；
+  \item 计算测试样本与\textbf{所有}训练样本的距离；
+  \item 选出距离最近的 $k$ 个邻居；
+  \item 这 $k$ 个邻居投票，多数类即为预测结果。
+\end{enumerate}
+
+\subsubsection{距离度量（考点）}
+\begin{itemize}
+  \item \textbf{欧氏距离}：$d(x,y)=\sqrt{\sum_i (x_i-y_i)^2}$。最常用，但与维度相关，\textbf{高维数据下不准}（维度灾难），适合低维。
+  \item \textbf{曼哈顿距离}：$d(x,y)=\sum_i |x_i-y_i|$。只能沿坐标轴“横平竖直”走（像城市街道）。
+  \item \textbf{闵可夫斯基距离}（一般化）：$d(x,y)=\big(\sum_i |x_i-y_i|^p\big)^{1/p}$。$p=1$ 为曼哈顿，$p=2$ 为欧氏，二者都是其特例。
+  \item \textbf{余弦相似度}：$\cos\theta=\dfrac{x^\top y}{\|x\|\,\|y\|}$，衡量两向量的夹角（越相似越接近 1）。是机器学习中最常用的\textbf{相似度}度量（距离衡量“多远”，相似度衡量“多近”）。
+\end{itemize}
+
+\subsubsection{归一化（与距离强相关）}
+不同属性\textbf{量纲不同}（如年龄 0--100、分数 0--100、收入 0--$10^4$），直接算平方和会让大量纲属性主导距离，也不利于训练。需\textbf{归一化}到统一区间：
+\begin{itemize}
+  \item \textbf{Min-Max 归一化}：$x'=\dfrac{x-\min}{\max-\min}$，缩放到 $[0,1]$。
+  \item \textbf{Z-score 标准化}：$x'=\dfrac{x-\mu}{\sigma}$，得到均值 0、方差 1 的数据，适合近似正态分布的数据。
+\end{itemize}
+
+\subsubsection{$k$ 的选择与 Voronoi 图（核心理解）}
+\textbf{Voronoi 图}：把空间按“离哪个训练点最近”划分成块。当 $k=1$ 时，决策边界就是相邻样本的\textbf{垂直平分线}所构成的 Voronoi 边界。
+
+$k$ 控制模型复杂度（即过拟合/泛化）：
+\begin{itemize}
+  \item \textbf{$k$ 小（如 $k=1$）}：只看最近一个邻居，边界清晰但\textbf{对噪声极敏感}（易过拟合）。
+  \item \textbf{$k$ 大}：由多个邻居投票，边界平滑、能抹掉噪声、\textbf{泛化性强}（但过大会欠拟合）。
+\end{itemize}
+故应通过验证集选择合适的 $k$，不能随意取。
+
+\paragraph{$k$ 的选取原则}
+
+\begin{itemize}
+  \item 一般不要取 $k=1$，除非数据非常干净；$k=1$ 训练误差可能很低，但对异常点极敏感。
+  \item 常取奇数 $k$，用于二分类时可减少投票平局。
+  \item 用验证集或交叉验证选择 $k$，比较不同 $k$ 下的验证误差。
+  \item 样本多、噪声大时可适当增大 $k$；类别边界复杂时 $k$ 不能过大，否则会把局部结构抹平。
+  \item 类别不平衡时，普通多数投票可能偏向大类，可考虑距离加权投票：
+  \[
+  \text{weight}_i=\frac{1}{d(x,x_i)+\epsilon}.
+  \]
+\end{itemize}
+
+一句话记忆：
+\[
+k\text{ 小方差大、易过拟合；}k\text{ 大偏差大、易欠拟合。}
+\]
+
+\subsubsection{优缺点}
+\begin{itemize}
+  \item \textbf{优点}：简单、可解释、易实现、\textbf{无需训练}。
+  \item \textbf{缺点}：预测时每个新样本都要和\textbf{全部}训练数据算距离，训练集大时\textbf{预测极慢}（最大瓶颈）；高度依赖距离度量，\textbf{对高维敏感}；需大量存储并依赖归一化预处理。
+\end{itemize}
+
+\textbf{三大经典分类器的共同点}：决策树（按不纯度划分）、朴素贝叶斯（按后验概率）、KNN（按距离投票）三者思路迥异，但本质都在\textbf{求一个决策边界}。由此引出“能否一步到位直接学决策边界”的判别式视角（见下节）。
+
+\subsection{线性分类器、Logistic Regression 与 Softmax Regression}
+
+这一节对应 Lecture 6 的核心内容：不再显式估计数据的不纯度、概率密度或距离，而是\textbf{直接学习决策边界}。
+
+\subsubsection{从分类方法到决策边界}
+
+前面几类分类器的决策思路不同：
+\begin{itemize}
+  \item 决策树：根据数据不纯度划分；
+  \item 贝叶斯分类器：根据后验概率或类条件密度分类；
+  \item KNN：根据样本之间的距离分类。
+\end{itemize}
+
+线性分类器的思路更直接：与其完整建模数据结构，不如直接学习一个能把类别分开的边界。
+
+\subsubsection{判别函数}
+
+对于 $c$ 类分类问题，可以为每个类别定义一个判别函数：
+\[
+g_i(x),\quad i=1,\ldots,c.
+\]
+分类规则是：
+\[
+\hat{c}=\arg\max_i g_i(x).
+\]
+也就是说，把样本 $x$ 分到判别函数值最大的类别。
+
+判别函数衡量样本属于某一类的程度。相比估计完整的类条件密度 $p(x\mid C_i)$，直接学习判别边界通常更简单。
+
+\paragraph{贝叶斯分类也可以写成判别函数}
+
+由贝叶斯公式：
+\[
+P(C_i\mid x)=\frac{p(x\mid C_i)P(C_i)}{\sum_j p(x\mid C_j)P(C_j)}.
+\]
+因为分母对所有类别相同，可以定义判别函数为：
+\[
+g_i(x)=p(x\mid C_i)P(C_i),
+\]
+或者取对数：
+\[
+g_i(x)=\log p(x\mid C_i)+\log P(C_i).
+\]
+二分类时，可以只定义一个判别函数：
+\[
+g(x)=g_1(x)-g_2(x).
+\]
+决策规则为：
+\[
+g(x)>0 \Rightarrow C_1,\quad g(x)<0 \Rightarrow C_2.
+\]
+决策边界就是：
+\[
+g(x)=0.
+\]
+
+\subsubsection{线性判别函数}
+
+线性判别函数用输入特征的加权和表示：
+\[
+g(x)=w^Tx+w_0.
+\]
+其中 $w$ 是权重向量，$w_0$ 是偏置项。决策边界为：
+\[
+w^Tx+w_0=0.
+\]
+
+在二维空间中，这是直线；在高维空间中，这是超平面。它把输入空间分成两个半空间：
+\[
+g(x)>0 \quad\text{和}\quad g(x)<0.
+\]
+
+线性分类器的优点：
+\begin{itemize}
+  \item 简单，时间和空间复杂度通常为 $O(d)$；
+  \item 可解释性强，输出是特征的加权和；
+  \item 如果数据近似线性可分，效果可以很好。
+\end{itemize}
+
+\paragraph{线性分类器适合什么场景}
+
+线性分类器适合\textbf{高维、稀疏、近似线性可分}的数据，例如文本分类、垃圾邮件识别、广告点击预测中的稀疏 one-hot 特征。原因是高维空间里很多任务本身就能被超平面较好分开，而且线性模型参数少、训练快、解释方便。
+
+线性分类器不擅长直接处理强非线性结构。例如 XOR、复杂图像形状、语音波形等，单个超平面表达能力不足。常见解决办法：
+\begin{itemize}
+  \item 人工构造非线性特征或特征交叉；
+  \item 用核方法把数据隐式映射到高维空间；
+  \item 用神经网络自动学习非线性特征表示。
+\end{itemize}
+
+\subsubsection{感知机}
+
+感知机是最早的线性分类器之一。设标签
+\[
+r\in\{1,-1\},
+\]
+模型为
+\[
+g(x)=w^Tx+w_0.
+\]
+预测规则为：
+\[
+\hat{r}=\operatorname{sign}(g(x)).
+\]
+
+如果样本被错误分类，则有：
+\[
+r\,g(x)\leq 0.
+\]
+此时更新参数：
+\[
+w\leftarrow w+\eta r x.
+\]
+如果把偏置并入特征，即令 $x_0=1$，则 $w_0$ 也可以一起更新。
+
+\paragraph{感知机的问题}
+
+感知机做的是硬分类：
+\[
+g(x)>0?
+\]
+它只告诉我们属于哪一类，却不告诉我们“属于这一类的概率有多大”。这种 $0$-$1$ 式决策不够平滑，优化也不方便。Logistic Regression 可以看作是对这个问题的改进：把线性输出映射成概率。
+
+\subsubsection{Logistic Regression：二分类概率模型}
+
+Logistic Regression 的目标是估计后验概率：
+\[
+P(C_1\mid x)=y,\quad P(C_2\mid x)=1-y.
+\]
+它假设 log-odds 是输入的线性函数：
+\[
+\log\frac{y}{1-y}=w^Tx+w_0.
+\]
+其中
+\[
+\frac{y}{1-y}
+\]
+叫 odds，表示属于 $C_1$ 的概率和不属于 $C_1$ 的概率之比。
+
+对上式求反函数，得到 sigmoid 函数：
+\[
+y=\sigma(w^Tx+w_0)=\frac{1}{1+\exp[-(w^Tx+w_0)]}.
+\]
+因此 Logistic Regression 的输出可以解释为：
+\[
+y=P(C_1\mid x).
+\]
+二分类规则为：
+\[
+y>0.5 \Rightarrow C_1,\quad y\leq 0.5 \Rightarrow C_2.
+\]
+
+\paragraph{Sigmoid 函数}
+
+Sigmoid 函数为：
+\[
+\sigma(a)=\frac{1}{1+e^{-a}}.
+\]
+它的导数是：
+\[
+\frac{d\sigma(a)}{da}=\sigma(a)(1-\sigma(a)).
+\]
+如果记 $y=\sigma(a)$，则：
+\[
+\frac{dy}{da}=y(1-y).
+\]
+Sigmoid 的作用是把任意实数压缩到 $(0,1)$，因此适合表示概率。
+
+\subsubsection{Logistic Regression 的损失函数}
+
+对于单个样本 $(x,r)$，其中
+\[
+r\in\{0,1\},
+\]
+模型输出
+\[
+y=P(C_1\mid x).
+\]
+如果 $r=1$，希望最大化 $\log y$；如果 $r=0$，希望最大化 $\log(1-y)$。因此交叉熵损失为：
+\[
+\ell(w,w_0\mid x,r)
+=-r\log y-(1-r)\log(1-y).
+\]
+
+这个损失也可以从 Bernoulli 分布的极大似然得到：
+\[
+p(r\mid x)=y^r(1-y)^{1-r}.
+\]
+最大化似然等价于最小化负对数似然：
+\[
+-\log p(r\mid x)
+=-r\log y-(1-r)\log(1-y).
+\]
+
+对整个训练集
+\[
+D=\{(x^{(1)},r^{(1)}),\ldots,(x^{(N)},r^{(N)})\},
+\]
+总损失为：
+\[
+L(w,w_0)
+=-\sum_{\ell=1}^{N}\left[
+r^{(\ell)}\log y^{(\ell)}
++(1-r^{(\ell)})\log(1-y^{(\ell)})
+\right].
+\]
+
+\subsubsection{Logistic Regression 的梯度}
+
+令
+\[
+a^{(\ell)}=w^Tx^{(\ell)}+w_0,\quad
+y^{(\ell)}=\sigma(a^{(\ell)}).
+\]
+对第 $j$ 个权重，交叉熵损失的梯度为：
+\[
+\frac{\partial L}{\partial w_j}
+=-\sum_{\ell=1}^{N}(r^{(\ell)}-y^{(\ell)})x_j^{(\ell)}.
+\]
+因此梯度下降更新：
+\[
+w_j\leftarrow w_j-\eta\frac{\partial L}{\partial w_j}
+=w_j+\eta\sum_{\ell=1}^{N}(r^{(\ell)}-y^{(\ell)})x_j^{(\ell)}.
+\]
+
+如果把偏置写成 $x_0=1,w_0$，则对 $j=0,\ldots,d$ 都可统一写为：
+\[
+w_j\leftarrow w_j+\eta\Delta w_j,
+\quad
+\Delta w_j=\sum_{\ell=1}^{N}(r^{(\ell)}-y^{(\ell)})x_j^{(\ell)}.
+\]
+
+\paragraph{Logistic Regression 训练流程}
+
+\begin{enumerate}
+  \item 初始化 $w_0,w_1,\ldots,w_d$ 为较小随机数；
+  \item 对每个样本计算线性输出：
+  \[
+  a^{(\ell)}=\sum_{j=0}^{d}w_jx_j^{(\ell)};
+  \]
+  \item 通过 sigmoid 得到概率：
+  \[
+  y^{(\ell)}=\sigma(a^{(\ell)});
+  \]
+  \item 累加梯度方向：
+  \[
+  \Delta w_j\leftarrow \Delta w_j+(r^{(\ell)}-y^{(\ell)})x_j^{(\ell)};
+  \]
+  \item 更新参数：
+  \[
+  w_j\leftarrow w_j+\eta\Delta w_j;
+  \]
+  \item 重复直到损失收敛。
+\end{enumerate}
+
+\subsubsection{Softmax Regression：多分类扩展}
+
+Logistic Regression 适合二分类。对于 $K$ 类分类问题，希望输出一个概率向量：
+\[
+y=(y_1,\ldots,y_K),
+\]
+其中
+\[
+y_i=P(C_i\mid x),\quad \sum_{i=1}^{K}y_i=1.
+\]
+
+每个类别都有自己的线性打分：
+\[
+a_i=w_i^Tx+w_{i0}.
+\]
+这些 $a_i$ 称为 logits。Softmax 函数把 logits 转成概率分布：
+\[
+y_i=\operatorname{softmax}(a)_i
+=\frac{\exp(a_i)}{\sum_{j=1}^{K}\exp(a_j)}.
+\]
+
+预测规则为：
+\[
+\hat{c}=\arg\max_i y_i.
+\]
+
+\paragraph{为什么叫 Softmax}
+
+如果某个 logit $a_k$ 明显大于其他 logits，那么 softmax 会给第 $k$ 类分配接近 $1$ 的概率，其他类别接近 $0$。它类似于取最大值，但仍然是平滑、可微的函数，所以叫 softmax。
+
+\subsubsection{Softmax Regression 的交叉熵损失}
+
+多分类标签通常写成 one-hot 向量：
+\[
+r=(r_1,\ldots,r_K),
+\]
+其中真实类别对应的位置为 $1$，其他位置为 $0$。
+
+Softmax Regression 的交叉熵损失为：
+\[
+L_{\mathrm{CE}}(y,r)
+=-\sum_{i=1}^{K}r_i\log y_i
+=-r^T\log y.
+\]
+因为 $r$ 是 one-hot 向量，所以这个损失实际上就是：
+\[
+-\log(\text{真实类别对应的预测概率}).
+\]
+
+例如三分类天气预测：
+\[
+y=(0.1,0.5,0.4),\quad r=(0,1,0).
+\]
+真实类别是第二类，则损失为：
+\[
+L_{\mathrm{CE}}=-\log 0.5.
+\]
+
+\subsubsection{Softmax Regression 的梯度与训练}
+
+Softmax 的一个重要结论是，交叉熵损失对第 $i$ 类权重的更新方向仍然具有简单形式：
+\[
+\Delta w_i=\sum_{\ell=1}^{N}
+(r_i^{(\ell)}-y_i^{(\ell)})x^{(\ell)}.
+\]
+因此参数更新为：
+\[
+w_i\leftarrow w_i+\eta\Delta w_i,\quad i=1,\ldots,K.
+\]
+
+训练流程：
+\begin{enumerate}
+  \item 初始化每个类别的参数 $w_i,w_{i0}$；
+  \item 对样本 $x^{(\ell)}$，计算每一类的 logit：
+  \[
+  a_i^{(\ell)}=w_i^Tx^{(\ell)}+w_{i0};
+  \]
+  \item 用 softmax 得到类别概率：
+  \[
+  y_i^{(\ell)}
+  =\frac{\exp(a_i^{(\ell)})}{\sum_{j=1}^{K}\exp(a_j^{(\ell)})};
+  \]
+  \item 根据 $(r_i^{(\ell)}-y_i^{(\ell)})x^{(\ell)}$ 累加更新；
+  \item 重复直到收敛。
+\end{enumerate}
+
+\subsubsection{Logistic Regression 和 Softmax Regression 对比}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+模型 & 适用任务 & 输出 \\
+\midrule
+Logistic Regression & 二分类 & 一个概率 $P(C_1\mid x)$ \\
+Softmax Regression & 多分类 & $K$ 个类别概率 $(y_1,\ldots,y_K)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+二者本质上都是线性分类器：
+\begin{itemize}
+  \item 先计算线性打分 $w^Tx+w_0$；
+  \item 再用 sigmoid 或 softmax 转成概率；
+  \item 用交叉熵损失训练；
+  \item 用梯度下降更新参数。
+\end{itemize}
+
+\subsubsection{线性分类器的局限}
+
+线性分类器要求数据能够被线性边界较好地区分。如果类别之间的真实边界是非线性的，单纯的线性模型会欠拟合。
+
+即使数据线性可分，也可能存在很多条分割线。不同分割线在训练集上都能分类正确，但泛化能力不同。后续的支持向量机（SVM）会进一步讨论如何选择\textbf{间隔最大}的决策边界。
+
+\paragraph{记忆方式}
+\[
+\text{线性分类器：直接学边界}
+\]
+\[
+\text{Logistic Regression：线性打分 + sigmoid + 二分类交叉熵}
+\]
+\[
+\text{Softmax Regression：多组线性打分 + softmax + 多分类交叉熵}
+\]
+
+\subsection{支持向量机 SVM：最大间隔分类器}
+
+SVM（Support Vector Machine，支持向量机）也是线性分类器。它和感知机、Logistic Regression 一样，都用
+\[
+g(x)=w^Tx+w_0
+\]
+来表示一条直线、一个平面或高维超平面。
+
+区别在于：\textbf{SVM 不只是找一条能分开的线，而是找“离两类样本都尽量远”的那条线。}
+
+\subsubsection{为什么需要 SVM}
+
+如果数据是线性可分的，可能存在很多条分割线都能把训练集分对：
+\[
+w^Tx+w_0=0.
+\]
+问题是：这些线哪一条最好？
+
+SVM 的答案是：选择\textbf{间隔最大}的那条。
+
+可以把决策边界想象成一条路，两边是不同类别的样本。路越宽，说明边界离训练样本越远，对新样本的小扰动越不敏感，泛化通常更好。
+
+\subsubsection{间隔的直观理解}
+
+对二分类问题，令标签为
+\[
+y\in\{-1,+1\}.
+\]
+分类函数为
+\[
+g(x)=w^Tx+w_0.
+\]
+预测规则为：
+\[
+g(x)>0 \Rightarrow +1,\quad g(x)<0 \Rightarrow -1.
+\]
+
+SVM 希望所有正类样本不仅满足 $g(x)>0$，还要满足：
+\[
+w^Tx+w_0\geq +1.
+\]
+所有负类样本不仅满足 $g(x)<0$，还要满足：
+\[
+w^Tx+w_0\leq -1.
+\]
+
+这两条边界
+\[
+w^Tx+w_0=+1,\quad w^Tx+w_0=-1
+\]
+之间的距离就是 SVM 关心的 margin（间隔）。
+
+\subsubsection{为什么可以把两边设成正负一}
+
+如果一条超平面是
+\[
+w^Tx+w_0=0,
+\]
+那么把 $w$ 和 $w_0$ 同时乘以一个正数，得到的仍然是同一条决策边界。例如：
+\[
+2w^Tx+2w_0=0
+\]
+和原来的边界完全一样。
+
+所以 SVM 可以通过缩放参数，把离边界最近的正负样本规范到：
+\[
+w^Tx+w_0=+1,\quad w^Tx+w_0=-1.
+\]
+这样公式会更整齐。
+
+\subsubsection{约束条件：分类正确且留出安全距离}
+
+对于正类 $y=+1$：
+\[
+w^Tx+w_0\geq 1.
+\]
+对于负类 $y=-1$：
+\[
+w^Tx+w_0\leq -1.
+\]
+
+这两个条件可以合并成一个：
+\[
+y^{(\ell)}(w^Tx^{(\ell)}+w_0)\geq 1,
+\quad \ell=1,\ldots,N.
+\]
+
+这个式子很重要，它同时表达了两件事：
+\begin{itemize}
+  \item 分类要正确：正类在正侧，负类在负侧；
+  \item 不要贴着边界：至少离边界有一定距离。
+\end{itemize}
+
+\subsubsection{最大间隔等价于最小化权重范数}
+
+两条支持边界之间的距离为：
+\[
+\frac{2}{\|w\|}.
+\]
+因此最大化 margin：
+\[
+\max \frac{2}{\|w\|}
+\]
+等价于最小化：
+\[
+\min \frac{1}{2}\|w\|^2.
+\]
+这里用 $\frac{1}{2}\|w\|^2$ 是为了求导方便。
+
+于是硬间隔 SVM 的优化问题是：
+\[
+\min_{w,w_0}\frac{1}{2}\|w\|^2
+\]
+\[
+\text{s.t.}\quad
+y^{(\ell)}(w^Tx^{(\ell)}+w_0)\geq 1,
+\quad \ell=1,\ldots,N.
+\]
+
+这就是 SVM 的核心：\textbf{在所有能正确分类的超平面里，选择 $\|w\|$ 最小、margin 最大的那一个。}
+
+\subsubsection{SVM 是约束优化问题}
+
+考试中如果问“SVM 解决什么问题”，可以直接回答：SVM 是一个\textbf{带不等式约束的凸优化问题}。它不是只最小化训练误差，而是在满足分类约束的前提下最大化间隔。
+
+硬间隔 SVM：
+\[
+\min_{w,b}\frac{1}{2}\|w\|^2
+\]
+\[
+\text{s.t.}\quad y_i(w^\top x_i+b)\geq 1,\quad i=1,\ldots,n.
+\]
+目标函数 $\frac{1}{2}\|w\|^2$ 对应最大化 margin；约束 $y_i(w^\top x_i+b)\geq1$ 对应每个样本不仅要分对，还要离边界有安全距离。
+
+当数据有噪声或不可完全线性分开时，引入松弛变量 $\xi_i\geq0$：
+\[
+\min_{w,b,\xi}\frac{1}{2}\|w\|^2+C\sum_i\xi_i
+\]
+\[
+\text{s.t.}\quad y_i(w^\top x_i+b)\geq1-\xi_i,\quad \xi_i\geq0.
+\]
+其中 $C$ 控制“间隔大”和“训练错误少”之间的权衡：
+\begin{itemize}
+  \item $C$ 大：更重视训练集分类正确，可能更容易过拟合；
+  \item $C$ 小：允许更多违反间隔，边界更平滑，泛化可能更好。
+\end{itemize}
+
+若用拉格朗日乘子求解，可得到对偶问题。对偶形式的重要意义是：样本只通过内积 $x_i^\top x_j$ 出现，因此可以用核函数
+\[
+K(x_i,x_j)=\phi(x_i)^\top\phi(x_j)
+\]
+隐式完成非线性映射，这就是核 SVM 的基础。
+
+\subsubsection{支持向量是什么}
+
+支持向量就是离决策边界最近的那些训练样本。它们通常落在：
+\[
+w^Tx+w_0=+1
+\]
+或
+\[
+w^Tx+w_0=-1
+\]
+上。
+
+这些点最关键，因为它们“撑住”了最大间隔。移动远离边界的普通样本，决策边界可能不变；但移动支持向量，最大间隔边界很可能改变。
+
+\subsubsection{从约束优化到 Hinge Loss}
+
+上面的硬间隔形式要求所有样本都满足：
+\[
+y(w^Tx+w_0)\geq 1.
+\]
+但真实数据经常有噪声，不一定能完全线性分开。因此常用 hinge loss 写成可优化的损失：
+\[
+\ell(w,w_0\mid x,y)
+=\max(0,1-y(w^Tx+w_0)).
+\]
+
+设
+\[
+m=y(w^Tx+w_0).
+\]
+这个 $m$ 可以理解为“带符号的分类置信度”：
+\begin{itemize}
+  \item $m\geq 1$：分类正确，而且离边界够远，损失为 $0$；
+  \item $0<m<1$：分类正确，但离边界太近，仍然有损失；
+  \item $m\leq 0$：分类错误，损失更大。
+\end{itemize}
+
+所以 hinge loss 的直觉是：
+\[
+\text{不仅要分对，还要分得有余量。}
+\]
+
+\subsubsection{带正则项的 SVM 损失}
+
+对整个训练集，常用目标函数为：
+\[
+L(w,w_0)
+=\frac{1}{N}\sum_{\ell=1}^{N}
+\max(0,1-y^{(\ell)}(w^Tx^{(\ell)}+w_0))
++\frac{\lambda}{2}\|w\|^2.
+\]
+
+前半部分是 hinge loss，要求样本分类正确且留出 margin；后半部分是正则项，要求 $\|w\|$ 不要太大，相当于鼓励更大的 margin。
+
+$\lambda$ 控制正则化强度：
+\begin{itemize}
+  \item $\lambda$ 大：更强调大间隔，模型更简单；
+  \item $\lambda$ 小：更强调拟合训练数据，模型更灵活。
+\end{itemize}
+
+\subsubsection{梯度下降更新的直观形式}
+
+对单个样本 $(x,y)$，记
+\[
+a=w^Tx+w_0.
+\]
+如果
+\[
+y a\geq 1,
+\]
+说明这个样本已经分对并且离边界足够远，不需要它推动分类边界，只需要正则项收缩 $w$：
+\[
+\frac{\partial L}{\partial w_j}=\lambda w_j.
+\]
+
+如果
+\[
+y a<1,
+\]
+说明这个样本分类错误，或者虽然分对但离边界太近，需要把边界往正确方向推：
+\[
+\frac{\partial L}{\partial w_j}=\lambda w_j-yx_j.
+\]
+对偏置项 $w_0$，通常不加正则：
+\[
+\frac{\partial L}{\partial w_0}=
+\begin{cases}
+0, & ya\geq 1,\\
+-y, & ya<1.
+\end{cases}
+\]
+
+梯度下降更新为：
+\[
+w_j\leftarrow w_j-\eta\frac{\partial L}{\partial w_j}.
+\]
+
+\subsubsection{一个很小的手算例子}
+
+假设一维输入，分类函数为：
+\[
+g(x)=wx+w_0.
+\]
+取当前参数：
+\[
+w=1,\quad w_0=0.
+\]
+
+样本 A：
+\[
+x=2,\quad y=+1.
+\]
+则
+\[
+a=1\cdot2+0=2,\quad ya=2.
+\]
+因为 $ya=2\geq1$，说明样本 A 分对且离边界足够远，hinge loss 为：
+\[
+\max(0,1-2)=0.
+\]
+它不会推动分类边界。
+
+样本 B：
+\[
+x=0.2,\quad y=+1.
+\]
+则
+\[
+a=0.2,\quad ya=0.2.
+\]
+虽然 $a>0$，分类是正确的，但 $ya<1$，说明它离边界太近。hinge loss 为：
+\[
+\max(0,1-0.2)=0.8.
+\]
+SVM 会继续更新参数，让这个点离边界更远。
+
+样本 C：
+\[
+x=-1,\quad y=+1.
+\]
+则
+\[
+a=-1,\quad ya=-1.
+\]
+分类错误，hinge loss 为：
+\[
+\max(0,1-(-1))=2.
+\]
+这个样本会强烈推动参数更新。
+
+\subsubsection{SVM、感知机、Logistic Regression 对比}
+
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+模型 & 输出含义 & 损失/准则 & 重点 \\
+\midrule
+感知机 & 正负号 & 分错才更新 & 找一条能分开的线 \\
+Logistic Regression & 概率 & 交叉熵 & 概率解释与平滑优化 \\
+SVM & 间隔分数 & Hinge Loss + 正则 & 找最大间隔边界 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{线性 SVM 的局限}
+
+线性 SVM 仍然是线性分类器。如果数据本身不是线性可分的，单纯的线性边界会不够用。后续可以通过核方法或神经网络处理非线性分类问题。
+
+\paragraph{记忆方式}
+\[
+\text{SVM}=\text{正确分类}+\text{尽量远离边界}+\text{最大化 margin}.
+\]
+\[
+\text{硬间隔： } y(w^Tx+w_0)\geq1.
+\]
+\[
+\text{软间隔/hinge loss： } \max(0,1-y(w^Tx+w_0)).
+\]
+
+\section{优化与正则化}
+
+\subsection{梯度下降}
+
+大多数机器学习训练都可以写成：
+\[
+\theta^*=\arg\min_\theta L(\theta).
+\]
+梯度下降的核心更新为：
+\[
+\theta\leftarrow \theta-\eta\nabla_\theta L(\theta),
+\]
+其中 $\eta$ 是学习率。
+
+\begin{itemize}
+  \item 梯度方向是函数上升最快方向；
+  \item 要最小化损失，所以沿负梯度方向走；
+  \item 学习率太大可能震荡或发散，太小收敛很慢。
+\end{itemize}
+
+\subsection{Batch、Mini-batch 与 SGD}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+方法 & 每次更新用多少数据 & 特点 \\
+\midrule
+Batch GD & 全部训练集 & 稳定但慢 \\
+SGD & 单个样本 & 快但噪声大 \\
+Mini-batch GD & 一小批样本 & 工程最常用，速度和稳定性折中 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+深度学习中通常用 mini-batch：既能利用 GPU 并行，又能让梯度带一点随机性，帮助跳出较差局部区域。
+
+\subsection{正则化}
+
+正则化的目标是\textbf{限制模型复杂度}，减少过拟合。典型形式：
+\[
+L(\theta)=L_{\text{data}}(\theta)+\lambda\Omega(\theta).
+\]
+其中 $\lambda$ 控制正则强度。
+
+\begin{itemize}
+  \item \textbf{L2 正则}：$\Omega(w)=\|w\|_2^2$，惩罚大权重，使模型更平滑，也叫 weight decay；
+  \item \textbf{L1 正则}：$\Omega(w)=\|w\|_1$，倾向于产生稀疏权重，可做特征选择；
+  \item \textbf{Dropout}：训练时随机丢弃部分神经元，减少神经元之间过度依赖；
+  \item \textbf{数据增强}：对图像旋转、裁剪、翻转等，相当于增加训练数据；
+  \item \textbf{Early Stopping}：验证集误差不再下降时停止训练。
+\end{itemize}
+
+\subsection{归一化与标准化}
+
+很多算法依赖距离或梯度尺度，因此输入特征最好做尺度处理：
+\[
+x'=\frac{x-\min(x)}{\max(x)-\min(x)}
+\]
+是 Min-Max 归一化；
+\[
+x'=\frac{x-\mu}{\sigma}
+\]
+是 Z-score 标准化。
+
+KNN、K-Means、SVM、梯度下降类模型通常都受特征尺度影响；决策树对单调尺度变化相对不敏感。
+
+\section{概率模型与贝叶斯方法}
+
+\subsection{朴素贝叶斯分类器：以文本分类为例}
+
+贝叶斯分类器的目标是：给定一个样本 $x$，判断它最可能属于哪个类别 $c$。根据贝叶斯公式：
+\[
+P(c \mid x)=\frac{P(c)P(x \mid c)}{P(x)}.
+\]
+对分类来说，$P(x)$ 对所有类别都一样，因此只需要比较
+\[
+\hat{c}=\arg\max_{c \in C} P(c)P(x \mid c).
+\]
+
+\subsubsection{为什么叫“朴素”}
+
+如果文本 $d$ 由多个词组成：
+\[
+d=\{w_1,w_2,\ldots,w_n\},
+\]
+那么严格来说需要计算
+\[
+P(d \mid c)=P(w_1,w_2,\ldots,w_n \mid c),
+\]
+这个联合概率很难估计，因为词和词之间通常有关联。
+
+朴素贝叶斯做了一个很强的简化假设：\textbf{在给定类别 $c$ 的条件下，各个词相互独立}。于是：
+\[
+P(d \mid c)=\prod_{i=1}^{n}P(w_i \mid c).
+\]
+所以分类规则变成：
+\[
+\hat{c}=\arg\max_{c \in C}P(c)\prod_{i=1}^{n}P(w_i \mid c).
+\]
+
+这个条件独立假设在真实语言中并不完全成立，但它让模型非常简单，而且在文本分类中经常效果不错。
+
+\paragraph{适用场景与优缺点}
+
+朴素贝叶斯适合\textbf{高维稀疏特征}，尤其适合文本分类，例如垃圾邮件识别、新闻分类、情感粗分类。原因是文本的 bag-of-words 或 TF 特征维度很高，但朴素贝叶斯只需要统计每个词在各类别中的频率，训练非常快。
+
+\textbf{优点}：
+\begin{itemize}
+  \item 训练和预测速度快，参数估计简单；
+  \item 对小数据集也能工作；
+  \item 在文本分类中常作为强 baseline；
+  \item 输出的是后验概率，便于解释“为什么判为某类”。
+\end{itemize}
+
+\textbf{缺点}：
+\begin{itemize}
+  \item 条件独立假设很强，无法直接建模词序和特征交互；
+  \item 如果不做平滑，未见过的词会导致概率为 0；
+  \item 对连续特征需要额外假设分布，例如 Gaussian Naive Bayes 假设每类下特征服从高斯分布。
+\end{itemize}
+
+常见变体：
+\begin{itemize}
+  \item \textbf{Multinomial Naive Bayes}：适合词频/计数特征；
+  \item \textbf{Bernoulli Naive Bayes}：适合词是否出现的 0/1 特征；
+  \item \textbf{Gaussian Naive Bayes}：适合连续数值特征。
+\end{itemize}
+
+\subsubsection{训练阶段}
+
+假设训练集为
+\[
+\{(d_1,c_1),(d_2,c_2),\ldots,(d_m,c_m)\}.
+\]
+训练朴素贝叶斯主要估计两类概率：
+
+\paragraph{1. 类别先验概率}
+\[
+P(c_j)=\frac{\text{类别为 }c_j\text{ 的文档数}}{\text{总文档数}}.
+\]
+
+\paragraph{2. 词在类别下的条件概率}
+
+把所有类别为 $c_j$ 的文档拼成一个大文本，统计词 $w_k$ 在这个类别文本中出现的次数 $n_k$。使用拉普拉斯平滑：
+\[
+P(w_k \mid c_j)=
+\frac{n_k+\alpha}{n+\alpha|\operatorname{Vocab}|},
+\]
+其中：
+\begin{itemize}
+  \item $n_k$：词 $w_k$ 在类别 $c_j$ 的所有文本中出现的次数；
+  \item $n$：类别 $c_j$ 的所有文本总词数；
+  \item $|\operatorname{Vocab}|$：词表大小；
+  \item $\alpha$：平滑系数，常用 $\alpha=1$。
+\end{itemize}
+
+拉普拉斯平滑的作用是避免某个词在训练集中没出现时概率变成 $0$，否则整个乘积都会变成 $0$。
+
+\subsubsection{手算例子：垃圾邮件分类}
+
+训练集如下：
+
+\begin{center}
+\begin{tabular}{ccc}
+\toprule
+编号 & 文本 & 类别 \\
+\midrule
+1 & win money & 垃圾 \\
+2 & win prize & 垃圾 \\
+3 & meeting project & 正常 \\
+4 & project schedule & 正常 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+词表为
+\[
+\operatorname{Vocab}=\{\text{win},\text{money},\text{prize},\text{meeting},\text{project},\text{schedule}\},
+\]
+所以
+\[
+|\operatorname{Vocab}|=6.
+\]
+
+\paragraph{第一步：计算先验概率}
+
+垃圾邮件 2 封，正常邮件 2 封，总共 4 封：
+\[
+P(\text{垃圾})=\frac{2}{4}=\frac{1}{2},\quad
+P(\text{正常})=\frac{2}{4}=\frac{1}{2}.
+\]
+
+\paragraph{第二步：统计每类中的词频}
+
+垃圾类文本合并为：
+\[
+\text{win money win prize}.
+\]
+总词数为 $n_{\text{垃圾}}=4$，词频为：
+\[
+\text{win}:2,\quad \text{money}:1,\quad \text{prize}:1.
+\]
+
+正常类文本合并为：
+\[
+\text{meeting project project schedule}.
+\]
+总词数为 $n_{\text{正常}}=4$，词频为：
+\[
+\text{meeting}:1,\quad \text{project}:2,\quad \text{schedule}:1.
+\]
+
+取 $\alpha=1$，分母都是
+\[
+n+\alpha|\operatorname{Vocab}|=4+1\cdot 6=10.
+\]
+
+因此在垃圾类下：
+\[
+P(\text{win}\mid\text{垃圾})=\frac{2+1}{10}=\frac{3}{10},
+\]
+\[
+P(\text{money}\mid\text{垃圾})=\frac{1+1}{10}=\frac{2}{10},
+\]
+\[
+P(\text{project}\mid\text{垃圾})=\frac{0+1}{10}=\frac{1}{10}.
+\]
+注意：\texttt{project} 从未在垃圾邮件里出现过，但平滑后概率不是 $0$。
+
+在正常类下：
+\[
+P(\text{win}\mid\text{正常})=\frac{0+1}{10}=\frac{1}{10},
+\]
+\[
+P(\text{money}\mid\text{正常})=\frac{0+1}{10}=\frac{1}{10},
+\]
+\[
+P(\text{project}\mid\text{正常})=\frac{2+1}{10}=\frac{3}{10}.
+\]
+
+\paragraph{第三步：预测新文本}
+
+现在要分类一封新邮件：
+\[
+d=\text{win money}.
+\]
+
+计算垃圾类分数：
+\[
+\operatorname{score}(\text{垃圾})
+=P(\text{垃圾})P(\text{win}\mid\text{垃圾})P(\text{money}\mid\text{垃圾})
+=\frac{1}{2}\cdot\frac{3}{10}\cdot\frac{2}{10}
+=0.03.
+\]
+
+计算正常类分数：
+\[
+\operatorname{score}(\text{正常})
+=P(\text{正常})P(\text{win}\mid\text{正常})P(\text{money}\mid\text{正常})
+=\frac{1}{2}\cdot\frac{1}{10}\cdot\frac{1}{10}
+=0.005.
+\]
+
+因为
+\[
+0.03>0.005,
+\]
+所以预测：
+\[
+\hat{c}=\text{垃圾}.
+\]
+
+\subsubsection{为什么实际计算常用对数}
+
+如果文本很长，很多小概率连续相乘会造成数值下溢。因此实际中常比较对数分数：
+\[
+\log \operatorname{score}(c)
+=\log P(c)+\sum_{i=1}^{n}\log P(w_i\mid c).
+\]
+由于 $\log$ 是单调递增函数，比较对数分数和比较原始分数得到的类别相同。
+
+\subsubsection{总结}
+
+\begin{itemize}
+  \item 贝叶斯分类器比较的是后验概率 $P(c\mid x)$。
+  \item 朴素贝叶斯把 $P(w_1,\ldots,w_n\mid c)$ 简化成 $\prod_i P(w_i\mid c)$。
+  \item 文本分类中常用多项式朴素贝叶斯，根据词频估计 $P(w\mid c)$。
+  \item 拉普拉斯平滑避免未出现词导致概率为 $0$。
+  \item 实际实现中常用 log-score：
+  \[
+  \hat{c}=\arg\max_{c\in C}\left(\log P(c)+\sum_i \log P(w_i\mid c)\right).
+  \]
+\end{itemize}
+
+\section{神经网络与深度学习}
+
+\subsection{感知机与多层感知机（MLP）}
+
+\subsubsection{从神经元到感知机}
+感知机受人脑\textbf{神经元}启发：接收信号 $\to$ 线性加权 $\to$ 非线性激活 $\to$ 输出。形式上
+\[
+g(x)=w^\top x + b,\qquad \hat y = \operatorname{sign}(g(x)).
+\]
+\textbf{它统一了前面的模型}：线性回归就是不加阈值的感知机；线性分类器/Logistic 就是对 $g(x)$ 加符号/sigmoid 激活的感知机。感知机还能实现布尔逻辑运算（与、或）——本质上就是把真值表中的点用一条直线分开。
+
+\subsubsection{XOR 危机与“分而治之”}
+感知机是\textbf{线性模型}，无法解决\textbf{异或（XOR）}：XOR 的四个点在平面上十字交叉，\textbf{线性不可分}。这一数学证明（约 1960 年代）使神经网络研究陷入低谷。
+破局之道是\textbf{分而治之}：XOR = 两个 AND 再接一个 OR。用多个感知机分别切一刀（每刀只能确定一部分数据），再加一层感知机汇总结果，即可逼近非线性边界。这就引出了\textbf{多层（含隐含层）}结构。
+
+\subsubsection{用连续激活函数替换阶跃}
+阶跃符号 $\operatorname{sign}$ 不可微、无法求梯度优化。于是把激活换成\textbf{连续非线性函数}，常见激活函数：
+\begin{itemize}
+  \item \textbf{Sigmoid}：$\sigma(z)=\frac{1}{1+e^{-z}}$，导数 $\sigma'(z)=\sigma(z)(1-\sigma(z))$。
+  \item \textbf{Tanh}（双曲正切/反正切类）。
+  \item \textbf{ReLU}：$\max(0,z)$，深度学习中最常用。
+\end{itemize}
+
+\subsubsection{MLP 结构}
+\textbf{多层感知机（MLP）}= 多层单层感知机堆叠，含\textbf{输入层 / 隐含层 / 输出层}：
+\begin{itemize}
+  \item 输入层：只接收数据，不运算；
+  \item 隐含层（核心）：线性变换 + 非线性激活；
+  \item 输出层：再做线性组合输出 logits 或回归值。
+\end{itemize}
+别名：全连接网络 / 前馈网络（feed-forward）。
+
+\subsubsection{前向传播：从感知机到 MLP}
+
+单个感知机的前向传播是：
+\[
+a=w^\top x+b,\qquad z=f(a).
+\]
+其中 $a$ 是线性加权结果，$f$ 是激活函数，$z$ 是输出。
+
+MLP 把这个过程按层堆叠。第 $l$ 层可写成：
+\[
+a^{(l)}=W^{(l)}z^{(l-1)}+b^{(l)},\qquad
+z^{(l)}=f(a^{(l)}).
+\]
+其中 $z^{(0)}=x$。最后一层根据任务选择输出形式：
+\begin{itemize}
+  \item 回归：输出一个连续值；
+  \item 二分类：输出 sigmoid 概率；
+  \item 多分类：输出 softmax 概率分布。
+\end{itemize}
+
+前向传播的作用是\textbf{从输入计算预测值和损失}；反向传播的作用是\textbf{根据损失计算每个参数该如何修改}。考试中可以写成：
+\[
+\text{Forward: }x\rightarrow \hat y\rightarrow L,
+\qquad
+\text{Backward: }L\rightarrow \nabla W,\nabla b.
+\]
+
+\subsubsection{对 MLP 的三种理解（考点）}
+\begin{enumerate}
+  \item \textbf{万能函数拟合器}：只要隐含单元足够多，单隐含层 MLP 可拟合\textbf{任意}连续非线性函数（通用逼近定理）。
+  \item \textbf{隐式的决策树}：每个感知机判别一个特征，多层组合即逐层判决；但 MLP 可微、是“黑盒”（参数自动学），决策树不可微、显式构造。
+  \item \textbf{空间变换}：每层线性变换（矩阵=旋转/拉伸）+ 激活（扭曲），把原本线性不可分的数据“折叠”到新空间中变得线性可分。
+\end{enumerate}
+
+\subsubsection{训练困难与梯度下降}
+MLP 参数量巨大：全连接一层的参数数 = 输入维度 $\times$ 输出维度（如百万像素 $\times$ 千隐藏单元 $\approx$ 上亿）。仍用\textbf{梯度下降}优化全部参数 $\theta$：$\theta \leftarrow \theta - \eta\nabla_\theta L$。手推梯度需用\textbf{链式法则}，但层数一多就无法手算，故需反向传播。
+
+\subsection{反向传播算法（Backpropagation，核心考点）}
+
+\subsubsection{动机：误差的层层追责}
+要求 $\partial L/\partial w$（每个 $w$ 对最终损失贡献多少）。输入层的 $w$ 离损失很远，直接求很难。类比\textbf{桌球连撞}：白球的偏差难直接看出，但\textbf{从最后一个球往前}逐个反推偏差就容易。神经网络同理——\textbf{从输出端把误差逐层向前分配}。
+
+\subsubsection{两遍计算}
+把 $\dfrac{\partial L}{\partial w}=\underbrace{\dfrac{\partial a}{\partial w}}_{\text{输入信号}}\cdot\underbrace{\dfrac{\partial L}{\partial a}}_{\text{误差信号}}$ 拆成两部分：
+\begin{itemize}
+  \item \textbf{前向传播（forward pass）}：把输入按网络拓扑算一遍，得到每层线性分数 $a$ 与激活值 $z$。$\partial a/\partial w$ 就是该层输入（$x$ 或上层 $z$），直接可得。
+  \item \textbf{反向传播（backward pass）}：误差信号 $\delta=\partial L/\partial a$ 从最后一层（$\partial L/\partial y$）开始，向前递推。
+\end{itemize}
+
+\subsubsection{递归（动态规划）公式}
+关键观察：$\delta$ 的传递是\textbf{递归}的——第 $l$ 层的误差 = 后一层各误差信号\textbf{按权重 $w$ 加权求和}，再\textbf{乘以本层激活函数的导数}：
+\[
+\delta^{(l)} = \Big(\sum_k w^{(l)}_{k}\,\delta^{(l+1)}_k\Big)\cdot f'(a^{(l)}).
+\]
+递归终止于输出层（误差可直接算）。因子问题重复，实际用\textbf{动态规划}从输出端往前算一遍（而非递归），避免重复计算。直观理解：误差信号反向传播时，每过一层先\textbf{按连接权重再分配}，再被激活函数导数（“放大器”）缩放。
+
+\subsubsection{算法三步}
+\begin{enumerate}
+  \item \textbf{前向}：算出所有 $a,z$；
+  \item \textbf{反向}：从输出误差 $\partial L/\partial y$ 出发，按上式递推得到每个神经元的误差信号 $\delta$；
+  \item \textbf{更新}：每个 $w$ 的梯度 = 输入信号 $\times$ 误差信号，再做梯度下降 $w\leftarrow w-\eta\cdot(\text{输入})\cdot\delta$。
+\end{enumerate}
+
+\subsubsection{反向传播的矩阵形式}
+
+对第 $l$ 层：
+\[
+a^{(l)}=W^{(l)}z^{(l-1)}+b^{(l)},\qquad
+z^{(l)}=f(a^{(l)}).
+\]
+定义误差信号：
+\[
+\delta^{(l)}=\frac{\partial L}{\partial a^{(l)}}.
+\]
+则参数梯度为：
+\[
+\frac{\partial L}{\partial W^{(l)}}=\delta^{(l)}(z^{(l-1)})^\top,\qquad
+\frac{\partial L}{\partial b^{(l)}}=\delta^{(l)}.
+\]
+隐藏层误差信号从后一层传回：
+\[
+\delta^{(l)}
+=\left((W^{(l+1)})^\top\delta^{(l+1)}\right)\odot f'(a^{(l)}).
+\]
+其中 $\odot$ 表示逐元素相乘。
+
+考试答法：
+\begin{itemize}
+  \item 前向传播保存每层输入、线性输出和激活值；
+  \item 反向传播用链式法则从输出层往输入层传递误差；
+  \item 每层权重梯度等于“本层误差信号 $\times$ 上一层输出”；
+  \item 最后用梯度下降或 Adam 等优化器更新参数。
+\end{itemize}
+
+\subsection{深度学习：为什么“深”比“宽”好}
+
+\subsubsection{宽 vs 深之争}
+万能逼近定理保证“够宽”就能拟合任意函数，但实践中\textbf{靠堆宽（隐含单元）失败}；\textbf{加深（更多层）}才是正确方向（受限于早期算力，深层网络直到 2006 年才落地，2012 年爆发）。
+
+\subsubsection{深 = 模块化 / 层次化特征}
+深的优势在于\textbf{模块化分工}（类比写代码不能把所有逻辑塞进主函数，要拆成函数层层调用）。例：把“长发男/女、短发男/女”四分类一步到位会因\textbf{某类数据稀少}而失败；拆成“性别分类器 + 发长分类器”两个\textbf{原子分类器}再汇总，各自数据均衡、效果更好。推广到多层网络：底层学\textbf{原始特征}（边缘、颜色），中层学\textbf{纹理}，高层学\textbf{抽象概念}（人脸、物体）——\textbf{逐层抽象}，且特征由网络\textbf{自动学习}。这与人脑处理图像/语音/文本的层次化方式吻合。
+
+\subsubsection{深度学习的三大核心内涵}
+深度学习 = \textbf{深度表征学习}：用深层神经网络\textbf{自动}提取数据的\textbf{层次化}特征。
+\begin{enumerate}
+  \item \textbf{特征表征学习}：取消传统 ML 的人工特征提取，由网络自动学特征；
+  \item \textbf{层次化表征}：特征随层数从浅（具体）到深（抽象）；
+  \item \textbf{端到端学习}：从输入端到输出端全部由模型自动完成，少人工干预。
+\end{enumerate}
+常见深度网络：全连接（MLP）、CNN（视觉）、RNN（序列）、Transformer。MLP 因\textbf{参数爆炸}不作主干，但常作为子组件（如 Transformer 中的非线性融合、注意力打分）。
+
+\subsubsection{为什么深度结构更像模块化分解}
+
+深度网络不是简单“层数越多越神奇”，关键是它能把复杂函数分解成一串简单函数的复合：
+\[
+F(x)=f_L(f_{L-1}(\cdots f_2(f_1(x)))).
+\]
+每一层只解决一部分问题，后一层复用前一层已经学到的表示。
+
+以视觉为例：
+\[
+\text{像素}\rightarrow\text{边缘}\rightarrow\text{纹理}\rightarrow\text{部件}\rightarrow\text{物体}.
+\]
+以语言为例：
+\[
+\text{字符/词}\rightarrow\text{短语}\rightarrow\text{句法关系}\rightarrow\text{语义/意图}.
+\]
+
+这就是老师说的“深度可以更好地模块化/分解”：复杂任务不是一次性从原始输入跳到答案，而是逐层把问题拆开。相比一个很宽的浅层网络，深层网络在很多任务上用更少参数表达更复杂的组合结构，也更容易复用中间特征。
+
+\subsection{PyTorch 与自动求导}
+
+PyTorch 是构建神经网络的核心工具：封装数值运算、GPU 加速，最大优势是\textbf{自动求导（autograd）}。
+\begin{itemize}
+  \item 数据以\textbf{张量（tensor）}表示，可与 NumPy 互转（\texttt{torch.from\_numpy}），可在 CPU/GPU 间搬移（\texttt{.cuda()}）；
+  \item 定义运算时自动构建\textbf{计算图}；对输出调用 \texttt{.backward()} 即\textbf{自动反向传播}，求出每个变量的梯度，无需手推。
+\end{itemize}
+例：\texttt{x = torch.tensor(1.0, requires\_grad=True)}；\texttt{y = x**2 + 3*x + 1}；\texttt{y.backward()} 后 \texttt{x.grad} 即 $\frac{dy}{dx}=2x+3=5$。
+
+\subsection{词向量与语言模型}
+
+这一部分对应老师从“让计算机学语言”开始讲的主线：先让机器\textbf{背单词}，再让机器学会句子出现的概率。
+
+\subsubsection{为什么不能只用编号表示单词}
+
+把每个词写成一个整数编号（如 apple=1, banana=2）只能让计算机\textbf{区分符号}，不能表达语义：
+\begin{itemize}
+  \item 编号大小没有语义，不能说编号 10 的词比编号 2 的词“更大”；
+  \item 线性模型中的权重和编号相乘没有可解释意义；
+  \item 同义词、近义词、上下文相似的词无法自然靠近。
+\end{itemize}
+
+One-hot 编码把词表示成词表大小的向量，只有对应位置为 1，其余为 0。它解决了“编号大小误导模型”的问题，但维度很高、极稀疏，且任意两个不同词的距离都差不多，仍然不能表达语义相似性。
+
+\subsubsection{词嵌入（Embedding）}
+
+词嵌入把每个词映射成一个低维稠密向量：
+\[
+\text{word} \rightarrow e_w\in\mathbb{R}^d.
+\]
+这些向量不是人工指定的，而是通过训练自动学出来。目标是：\textbf{上下文相似的词，向量也相似}。
+
+实现上常用一个 embedding matrix：
+\[
+E\in\mathbb{R}^{|V|\times d},
+\]
+其中 $|V|$ 是词表大小。给定单词索引 $i$，取出矩阵第 $i$ 行就是该词向量。等价地说，one-hot 向量与 $E$ 相乘，就是从 $E$ 中“查表”取出一行。
+
+\subsubsection{Word2Vec 的直觉}
+
+Word2Vec 的核心假设是：\textbf{一个词的语义由它的上下文决定}。如果两个词经常出现在相似上下文中，它们的词向量应更接近。
+
+常见训练方式：
+\begin{itemize}
+  \item \textbf{CBOW}：用上下文预测中心词；
+  \item \textbf{Skip-gram}：用中心词预测上下文。
+\end{itemize}
+
+训练目标可以理解为：对真实上下文中的词对，提高它们共同出现的概率；对不相关词对，降低概率。这样训练后，相似词在向量空间中会靠近，向量差值还能体现某些语义关系。
+
+\paragraph{Word2Vec 解决的问题}
+
+Word2Vec 解决的是“词如何变成可计算、可比较的向量”的问题。One-hot 只能表示词是否相同，不能表示语义近似；Word2Vec 通过上下文预测任务，把语义相近的词放到向量空间中相近的位置。
+
+一句话：
+\[
+\text{Word2Vec}=\text{用预测上下文的任务，学出词的分布式表示。}
+\]
+
+\subsubsection{语言模型}
+
+语言模型是一个概率模型，用来刻画一个词序列出现的可能性：
+\[
+P(w_1,w_2,\ldots,w_T).
+\]
+按链式法则：
+\[
+P(w_1,\ldots,w_T)=\prod_{t=1}^{T}P(w_t\mid w_1,\ldots,w_{t-1}).
+\]
+
+实际训练中通常做\textbf{下一个词预测（next-token prediction）}：给定前文，预测下一个词的概率分布。若真实下一个词用 one-hot 目标 $r_t$ 表示，模型输出概率 $y_t$，损失仍是交叉熵：
+\[
+L=-\sum_t \sum_{v\in V} r_{t,v}\log y_{t,v}.
+\]
+
+一句话记忆：
+\[
+\text{词向量解决“词怎么表示”，语言模型解决“句子概率怎么学”。}
+\]
+
+\paragraph{语言模型到底学什么}
+
+语言模型不是简单背句子，而是学习语言序列的概率规律。给定前文，它输出词表上每个词作为下一个词的概率：
+\[
+P(w_t\mid w_{<t}).
+\]
+训练数据可以来自大量未标注文本，因为每个句子天然提供监督信号：前面的词是输入，下一个词就是标签。这也是后来自监督预训练能够成立的原因。
+
+\subsection{RNN、Seq2Seq 与注意力}
+
+\subsubsection{序列建模的困难}
+
+文本、语音、时间序列都有顺序。简单把词向量平均，会丢掉顺序；简单把固定窗口内的词向量拼接，又会遇到窗口长度固定、参数不共享、长距离信息难处理的问题。因此需要能逐步处理序列、共享参数、保留历史状态的模型。
+
+\subsubsection{循环神经网络（RNN）}
+
+RNN 在每个时间步读入当前词向量 $x_t$，并结合前一时刻隐藏状态 $h_{t-1}$：
+\[
+h_t=f(W_xx_t+W_hh_{t-1}+b).
+\]
+其中 $h_t$ 可以看作“读到当前位置后的记忆”。同一组参数在所有时间步共享，因此可处理不同长度序列。
+
+常见用法：
+\begin{itemize}
+  \item \textbf{序列分类}：把整句压缩成最后一个 hidden state，再分类；
+  \item \textbf{序列标注}：每个时间步输出一个标签；
+  \item \textbf{语言模型}：每个时间步预测下一个词。
+\end{itemize}
+
+局限：
+\begin{itemize}
+  \item 长距离依赖难学，前面信息传到后面会衰减；
+  \item 时间步必须顺序计算，难以并行；
+  \item 长序列可能出现梯度消失或梯度爆炸。
+\end{itemize}
+
+\subsubsection{Seq2Seq：编码器-解码器}
+
+Seq2Seq 用于机器翻译、对话、摘要等“输入一个序列，输出另一个序列”的任务。
+\begin{itemize}
+  \item \textbf{Encoder}：读完整个输入序列，把它压缩成上下文向量；
+  \item \textbf{Decoder}：根据上下文向量，一个词一个词生成输出序列。
+\end{itemize}
+
+训练时把目标输出序列看成一串分类任务，每个位置都用交叉熵损失，整体目标是最大化条件概率：
+\[
+P(y_1,\ldots,y_T\mid x_1,\ldots,x_S)
+=\prod_t P(y_t\mid y_{<t},x).
+\]
+
+\subsubsection{注意力机制：动态聚焦}
+
+早期 Seq2Seq 只用 Encoder 最后一个 hidden state 表示整句，会形成信息瓶颈。注意力机制的改进是：Decoder 生成每个词时，不固定看一个向量，而是\textbf{动态地看输入序列的不同位置}。
+
+以翻译“机器学习有点难”为例，生成“machine learning”时应更多关注“机器学习”，生成“difficult”时才重点关注“难”。因此注意力本质上是在每个输出时刻对输入 hidden states 做一次加权求和：
+\[
+c_t=\sum_i \alpha_{t,i}h_i,\qquad \sum_i\alpha_{t,i}=1.
+\]
+
+其中 $\alpha_{t,i}$ 是当前解码时刻对第 $i$ 个输入词的关注程度。这个思想直接通向 Transformer 中的 self-attention。
+
+\subsection{Transformer：从 RNN 到注意力机制}
+
+Transformer 的核心思想是：\textbf{不用循环结构逐词处理序列，而是让序列中的每个 token 直接“看”其他 token}。这个“看”的过程就是 self-attention。
+
+\subsubsection{为什么 RNN 不够方便}
+
+RNN/Seq2Seq 模型按时间顺序处理序列：
+\[
+h_t=f(h_{t-1},x_t).
+\]
+它适合序列数据，但有几个问题：
+\begin{itemize}
+  \item 长距离依赖难学，例如句子开头的信息传到结尾会衰减；
+  \item 训练难并行，因为必须先算 $h_{t-1}$ 才能算 $h_t$；
+  \item Encoder-Decoder 如果只用最后一个 hidden state 表示整句，会形成信息瓶颈。
+\end{itemize}
+
+Attention 的改进是：解码时不只看一个固定向量，而是根据当前需要动态关注输入序列的不同位置。
+
+\subsubsection{注意力机制的直觉}
+
+以翻译为例，中文句子是：
+\[
+\text{我 喜欢 机器 学习}
+\]
+当模型要生成英文单词 \texttt{learning} 时，它应该重点关注“学习”；生成 \texttt{machine} 时，应该重点关注“机器”。
+
+Attention 做的事情就是给每个输入位置一个权重：
+\[
+\text{当前输出需要多少关注这个词？}
+\]
+权重越大，说明该词对当前预测越重要。
+
+\subsubsection{Query、Key、Value}
+
+Self-attention 中，每个 token 都会生成三个向量：
+\[
+q_i=x_iW_Q,\quad k_i=x_iW_K,\quad v_i=x_iW_V.
+\]
+它们的含义可以这样记：
+\begin{itemize}
+  \item Query：我正在找什么信息；
+  \item Key：我这里有什么信息可供匹配；
+  \item Value：如果别人关注我，我实际提供什么内容。
+\end{itemize}
+
+第 $i$ 个 token 对第 $j$ 个 token 的注意力分数由点积给出：
+\[
+\operatorname{score}_{ij}=q_i^Tk_j.
+\]
+分数越大，表示 $i$ 越应该关注 $j$。
+
+\subsubsection{Scaled Dot-Product Attention}
+
+矩阵形式下，令
+\[
+Q=XW_Q,\quad K=XW_K,\quad V=XW_V.
+\]
+注意力计算为：
+\[
+\operatorname{Attention}(Q,K,V)
+=\operatorname{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V.
+\]
+
+其中：
+\begin{itemize}
+  \item $QK^T$：计算所有 token 两两之间的相关性；
+  \item $\sqrt{d_k}$：缩放因子，避免点积过大导致 softmax 过于尖锐；
+  \item softmax：把相关性分数变成权重；
+  \item 乘以 $V$：根据权重对信息加权求和。
+\end{itemize}
+
+\paragraph{Self-attention 的计算流程}
+
+对每个 token，self-attention 做四步：
+\begin{enumerate}
+  \item 由输入向量生成 $Q,K,V$；
+  \item 用 $QK^\top$ 计算 token 两两相关性；
+  \item 除以 $\sqrt{d_k}$ 后做 softmax，得到注意力权重；
+  \item 用权重对 $V$ 加权求和，得到每个 token 的新表示。
+\end{enumerate}
+它的关键优势是：任意两个位置之间只需要一次 attention 就能建立联系，不像 RNN 需要沿时间步逐步传递。因此 Transformer 更擅长长距离依赖，也更容易并行训练。
+
+\paragraph{一个小例子}
+
+句子：
+\[
+\text{The animal did not cross the street because it was tired.}
+\]
+其中 \texttt{it} 指的是 \texttt{animal}，不是 \texttt{street}。Self-attention 允许 \texttt{it} 这个位置直接关注前面的 \texttt{animal}，从而建模长距离依赖。
+
+\subsubsection{Multi-Head Attention}
+
+单个 attention 头只能从一种角度看关系。
+Multi-head attention 会使用多组投影矩阵：
+\[
+W_Q,\quad W_K,\quad W_V.
+\]
+\[
+\operatorname{head}_h=\operatorname{Attention}(Q_h,K_h,V_h).
+\]
+再把多个 head 拼接起来：
+\[
+\operatorname{MultiHead}(Q,K,V)
+=\operatorname{Concat}(\operatorname{head}_1,\ldots,\operatorname{head}_H)W_O.
+\]
+
+直觉上：
+\begin{itemize}
+  \item 有的头关注主谓关系；
+  \item 有的头关注指代关系；
+  \item 有的头关注局部短语；
+  \item 有的头关注长距离依赖。
+\end{itemize}
+
+\subsubsection{为什么需要位置编码}
+
+Self-attention 本身不关心词的顺序。句子
+\[
+\text{dog bites man}
+\]
+和
+\[
+\text{man bites dog}
+\]
+如果不加位置信息，模型难以区分。因此 Transformer 会加入 positional encoding：
+\[
+z_i=x_i+p_i.
+\]
+其中 $x_i$ 是 token embedding，$p_i$ 是位置编码。
+
+\subsubsection{Encoder、Decoder 和 Mask}
+
+Transformer 原始结构包括 Encoder 和 Decoder。
+
+Encoder：
+\begin{itemize}
+  \item 输入完整序列；
+  \item 使用 self-attention 让所有 token 互相看；
+  \item 输出上下文表示。
+\end{itemize}
+
+Decoder：
+\begin{itemize}
+  \item 生成目标序列；
+  \item 使用 masked self-attention，防止当前位置看到未来 token；
+  \item 使用 cross-attention 关注 Encoder 输出。
+\end{itemize}
+
+Masked self-attention 的作用是保证自回归生成：
+\[
+P(y_1,\ldots,y_T)=\prod_{t=1}^{T}P(y_t\mid y_{<t}).
+\]
+生成第 $t$ 个词时，模型只能看 $1,\ldots,t-1$ 的历史，不能偷看答案。
+
+\subsubsection{Transformer 的基本模块}
+
+一个 Transformer block 通常包含：
+\begin{itemize}
+  \item Multi-Head Attention；
+  \item Add \& Norm：残差连接和层归一化；
+  \item Feed Forward Network：逐位置的非线性变换；
+  \item 再一次 Add \& Norm。
+\end{itemize}
+
+记忆方式：
+\[
+\text{Transformer Block}
+=\text{Attention}+\text{FFN}+\text{Residual}+\text{LayerNorm}.
+\]
+
+\subsection{大语言模型 LLM：BERT、GPT 与使用范式}
+
+大语言模型可以理解为：\textbf{基于 Transformer，在海量文本上预训练，再通过提示、微调或检索增强来完成任务的模型}。
+
+\subsubsection{BERT 和 GPT 的区别}
+
+BERT 是 Transformer Encoder 型模型。它擅长理解任务，例如分类、匹配、抽取：
+\[
+\text{BERT}=\text{Transformer Encoder}.
+\]
+训练时常用 masked language modeling，即把句子中的部分词遮住，让模型预测被遮住的词。
+
+GPT 是 Transformer Decoder 型模型。它擅长生成任务：
+\[
+\text{GPT}=\text{Transformer Decoder}.
+\]
+训练目标是 next-token prediction：
+\[
+\max \sum_t \log P(x_t\mid x_{<t}).
+\]
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+模型 & 结构 & 典型能力 \\
+\midrule
+BERT & Encoder & 文本理解、分类、抽取 \\
+GPT & Decoder & 文本生成、对话、续写 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{预训练、微调和提示}
+
+LLM 的使用方式可以分三类：
+\begin{itemize}
+  \item \textbf{预训练}：把海量通用语料汇总起来，用自监督任务学习通用语义空间。直觉是：具体任务数据往往不够，但自然语言语料非常丰富，所以先训练一个“公共语言理解模型”。
+  \item \textbf{微调}：在预训练模型基础上，用任务数据继续训练，使模型适配医疗诊断、客服问答、代码生成等具体场景。
+  \item \textbf{提示}：不改参数，通过 prompt 引导模型完成任务。
+\end{itemize}
+
+常见 prompt 方式：
+\begin{itemize}
+  \item Zero-shot：只给任务描述，不给例子；
+  \item Few-shot：给少量输入输出例子；
+  \item Chain-of-thought：要求模型写出中间推理过程。
+\end{itemize}
+
+\subsubsection{一个预训练模型是怎么来的}
+
+预训练模型的核心流程：
+\begin{enumerate}
+  \item \textbf{收集大规模无标注数据}：例如网页、书籍、代码、百科等；
+  \item \textbf{分词与向量化}：把文本切成 token，再映射成 embedding；
+  \item \textbf{设计自监督任务}：BERT 常用 masked language modeling，GPT 常用 next-token prediction；
+  \item \textbf{训练大模型}：用 Transformer 在海量数据上学习通用表示；
+  \item \textbf{适配下游任务}：通过微调、LoRA、prompt 或 RAG 用到具体场景。
+\end{enumerate}
+
+它解决的问题是：很多具体任务标注数据少，但通用文本数据很多。预训练先从大规模无标注数据中学到语言、知识和表示能力，再迁移到下游任务。考试中可以写：
+\[
+\text{预训练}=\text{用大规模自监督任务学通用表征；}
+\quad
+\text{微调}=\text{用少量任务数据适配具体任务。}
+\]
+
+\subsubsection{参数高效微调：LoRA}
+
+完整微调大模型要更新全部参数，显存和数据成本很高。LoRA（Low-Rank Adaptation）的思想是：\textbf{冻结原模型参数，只在部分线性层旁边加一个低秩适配器}。
+
+若原始线性层为
+\[
+y=Wx,
+\]
+LoRA 不直接改 $W$，而是学习一个低秩增量：
+\[
+y=(W+\Delta W)x,\qquad \Delta W=BA,
+\]
+其中 $A,B$ 的秩很小，参数量远小于 $W$。
+
+老师用“转接头/适配器”类比：原来的电脑接口不改，在外面接一个转换头。对应到模型，就是主干模型不动，额外加 adapter。工程中通常配置 LoRA 的 rank、目标层、学习率等，然后只训练这些新增参数。
+
+\textbf{优点}：
+\begin{itemize}
+  \item 显存占用低、训练速度快；
+  \item 可为不同任务保存不同 adapter，切换方便；
+  \item 不破坏原始大模型能力。
+\end{itemize}
+
+\subsubsection{RAG：检索增强生成}
+
+LLM 可能缺少最新知识或专有领域知识。RAG（Retrieval-Augmented Generation）的做法是：
+\begin{enumerate}
+  \item 把文档切块；
+  \item 用 embedding 模型把文本块转成向量；
+  \item 用户提问时，检索最相关文本块；
+  \item 把检索内容和问题一起交给 LLM；
+  \item LLM 基于外部资料生成答案。
+\end{enumerate}
+
+其中向量检索常用\textbf{余弦相似度}衡量文本块和问题向量是否接近。RAG 的关键不是让模型“记住所有资料”，而是把资料放进外部知识库，回答前先检索，再把相关内容放进 prompt。
+
+记忆方式：
+\[
+\text{RAG}=\text{先查资料，再让模型回答}.
+\]
+
+\subsubsection{大模型工程工具与数据格式}
+
+HuggingFace 提供大量预训练模型和 tokenizer，常见流程是：下载模型 $\to$ 准备数据 $\to$ 选择微调方式 $\to$ 训练/推理。LLaMA-Factory 这类工具进一步封装了 SFT、LoRA 等流程，用户主要负责把数据整理成指定格式。
+
+微调数据常见形式是指令数据三元组：
+\[
+(\text{instruction},\ \text{input},\ \text{output}),
+\]
+即“任务说明 + 用户输入 + 期望回答”。对话模型还会区分 system prompt、user prompt 和 assistant response。system prompt 设定模型身份/规则，user prompt 给具体问题，模型再生成 assistant response。
+
+生成时常见参数：
+\begin{itemize}
+  \item \textbf{temperature}：控制随机性，越高输出越多样，越低越保守；
+  \item \textbf{top-k/top-p}：限制采样候选范围；
+  \item \textbf{max tokens}：限制生成长度。
+\end{itemize}
+
+\subsubsection{RLHF 的三阶段}
+
+RLHF（Reinforcement Learning from Human Feedback）用于让模型更符合人类偏好。典型流程：
+\begin{enumerate}
+  \item SFT：用人工写好的问答数据做监督微调；
+  \item Reward Model：用人类偏好比较数据训练奖励模型；
+  \item RL Fine-tuning：用强化学习优化模型，使输出获得更高奖励。
+\end{enumerate}
+
+直觉上，SFT 让模型“会答题”，RLHF 让模型“更按人类喜欢的方式答题”。
+
+\subsection{CNN：卷积神经网络}
+
+CNN 主要用于图像。它的核心优势是：\textbf{利用局部连接和参数共享，比 MLP 更适合处理图片}。
+
+\subsubsection{为什么 MLP 不适合直接处理图像}
+
+如果一张图片大小为 $224\times224\times3$，输入维度就是：
+\[
+224\cdot224\cdot3=150528.
+\]
+如果直接接一个全连接层，参数量很大，而且破坏了图像的空间结构。CNN 用小卷积核在图像上滑动，能保留局部结构。
+
+\subsubsection{MLP 和 CNN 的根本区别}
+
+把图像直接送入 MLP，需要先把二维图像拉平成一维向量：
+\[
+H\times W\times C \rightarrow (HWC)\text{ 维向量}.
+\]
+这样会带来三个问题：
+\begin{itemize}
+  \item \textbf{空间结构丢失}：原来相邻的像素，拉平后在向量中不一定保持清晰的二维邻接关系；
+  \item \textbf{参数量巨大}：全连接层每个输出神经元都连接所有输入像素；
+  \item \textbf{没有参数共享}：同一个边缘特征出现在左上角和右下角，MLP 会用不同参数学习。
+\end{itemize}
+
+CNN 可以看成对 MLP 加了两个强先验：
+\begin{enumerate}
+  \item \textbf{局部连接}：隐藏单元只看输入图像上的一个小窗口，而不是看整张图；
+  \item \textbf{参数共享}：同一个卷积核在所有位置滑动，用同一套参数检测同一种局部特征。
+\end{enumerate}
+
+所以从 MLP 到 CNN 的“转换”不是简单改名字，而是把全连接中的任意连接改成\textbf{局部窗口连接 + 共享权重}。根本区别是：
+\[
+\text{MLP：每个位置一套参数；CNN：同一卷积核在所有位置共享参数。}
+\]
+这使 CNN 更适合图像中的局部性和平移等变性。
+
+\subsubsection{图像模型的四个要求}
+
+老师强调，图像不是普通的一维向量，模型至少要满足四点：
+\begin{enumerate}
+  \item \textbf{关注局部细节}：物体由边缘、纹理、局部形状组成，不能一上来只看整体；
+  \item \textbf{保留空间结构}：像素之间的上下左右关系很重要；
+  \item \textbf{允许特征位置变化}：同一个物体出现在左上角或右下角，识别逻辑不应完全改变；
+  \item \textbf{共享参数}：同一个局部特征在不同位置应使用同一套检测器，否则参数量会爆炸。
+\end{enumerate}
+
+CNN 正好对应这四点：小卷积核负责局部感受野，feature map 保留空间结构，滑动窗口带来平移等变性，卷积核在所有位置共享参数。
+
+\subsubsection{卷积操作}
+
+二维卷积可以理解为：用一个小滤波器在图像上滑动，每到一个位置就做逐元素相乘再求和。
+
+例如一个 $3\times3$ filter：
+\[
+\begin{bmatrix}
+1&0&-1\\
+1&0&-1\\
+1&0&-1
+\end{bmatrix}
+\]
+可能用于检测垂直边缘。一个 filter 产生一个 feature map；多个 filter 产生多个 feature maps。
+
+\paragraph{二维卷积、窗口和 feature map}
+
+卷积核在图像上滑动时，每个输出位置只对应输入图像中的一个固定窗口，这个窗口就是该输出神经元的\textbf{局部感受野}。卷积核对窗口中的数值做加权求和，再通过激活函数，得到输出 feature map 上的一个值。
+
+直观理解：
+\[
+\text{卷积核}=\text{局部特征检测器},\qquad
+\text{feature map}=\text{该特征在各个位置的响应强度图}.
+\]
+如果某个位置响应大，说明这个卷积核关心的特征可能出现在该位置。例如边缘检测卷积核的 feature map 会在边缘位置有较强响应。
+
+\paragraph{通道的含义}
+
+输入图像有通道数，例如 RGB 图像有 $3$ 个通道。中间层的每个通道可以理解为一种特征图：有的通道检测边缘，有的检测纹理，有的检测颜色组合。卷积层输出的通道数等于卷积核个数。
+
+对输入
+\[
+X\in\mathbb{R}^{H\times W\times C_{\text{in}}},
+\]
+一个卷积核的形状不是单纯 $F\times F$，而是：
+\[
+F\times F\times C_{\text{in}}.
+\]
+它覆盖所有输入通道，输出一个二维 feature map。若有 $C_{\text{out}}$ 个卷积核，就输出 $C_{\text{out}}$ 个 feature maps。
+
+\subsubsection{Stride、Padding 和输出尺寸}
+
+设输入大小为 $N\times N$，卷积核大小为 $F\times F$，padding 为 $P$，stride 为 $S$，输出边长为：
+\[
+\frac{N+2P-F}{S}+1.
+\]
+
+例子：输入 $7\times7$，卷积核 $3\times3$，stride $1$，padding $1$：
+\[
+\frac{7+2\cdot1-3}{1}+1=7.
+\]
+所以 padding 可以保持空间尺寸不变。
+
+更一般地，输入为 $H\times W\times C_{\text{in}}$，卷积核为 $F_H\times F_W$，padding 为 $P_H,P_W$，stride 为 $S_H,S_W$，则输出空间尺寸为：
+\[
+H_{\text{out}}=
+\left\lfloor\frac{H+2P_H-F_H}{S_H}\right\rfloor+1,
+\qquad
+W_{\text{out}}=
+\left\lfloor\frac{W+2P_W-F_W}{S_W}\right\rfloor+1.
+\]
+输出通道数为卷积核个数 $C_{\text{out}}$，因此输出张量形状是：
+\[
+H_{\text{out}}\times W_{\text{out}}\times C_{\text{out}}.
+\]
+
+\paragraph{多通道卷积}
+
+彩色图像通常有 $C_{\text{in}}=3$ 个通道。一个卷积核实际大小是
+\[
+F\times F\times C_{\text{in}},
+\]
+它会同时扫过所有输入通道并求和，输出一个 feature map。若有 $C_{\text{out}}$ 个卷积核，就得到 $C_{\text{out}}$ 个输出通道。因此一层卷积参数量为：
+\[
+F\cdot F\cdot C_{\text{in}}\cdot C_{\text{out}}+C_{\text{out}}.
+\]
+这比全连接层少很多，是 CNN 能处理高分辨率图像的重要原因。
+
+\subsubsection{感受野计算}
+
+感受野（receptive field）指特征图上某个位置对应输入图像中的可见范围。第 $l$ 层记：
+\begin{itemize}
+  \item $r_l$：第 $l$ 层感受野大小；
+  \item $j_l$：第 $l$ 层相邻两个位置在原图上的间隔；
+  \item $k_l$：卷积核大小；
+  \item $s_l$：stride。
+\end{itemize}
+初始化：
+\[
+r_0=1,\qquad j_0=1.
+\]
+递推公式：
+\[
+j_l=j_{l-1}s_l,\qquad
+r_l=r_{l-1}+(k_l-1)j_{l-1}.
+\]
+其中 padding 影响输出尺寸，一般不改变感受野大小。
+
+例：连续三层 $3\times3$ 卷积，stride 都为 $1$：
+\[
+r_1=3,\qquad r_2=5,\qquad r_3=7.
+\]
+所以第三层一个特征点对应原图的 $7\times7$ 区域。
+
+\subsubsection{Pooling}
+
+Pooling 用于下采样，降低计算量并增强平移不变性。常见的是 max pooling：
+\[
+\begin{bmatrix}
+1&3\\
+2&4
+\end{bmatrix}
+\Rightarrow 4.
+\]
+它保留局部区域中最强的响应。
+
+\subsubsection{转置卷积：用于上采样}
+
+转置卷积（transposed convolution）常用于\textbf{上采样}，也就是把小的 feature map 放大成更大的 feature map。它经常出现在图像生成、语义分割、U-Net 解码器等模型里。
+
+先记住一句话：
+\[
+\text{普通卷积：大图变小图；转置卷积：小图变大图。}
+\]
+
+\paragraph{普通卷积也可以看成矩阵乘法}
+
+平时我们说卷积，是把一个 filter 在图像上滑动。但从数学上看，它也可以改写成一个矩阵乘法：
+\[
+y=Cx.
+\]
+其中：
+\begin{itemize}
+  \item $x$ 是把输入图片拉直以后得到的长向量；
+  \item $C$ 是由卷积核整理出来的卷积矩阵；
+  \item $y$ 是输出 feature map 拉直后的向量。
+\end{itemize}
+
+例如输入是 $4\times4$，卷积核是 $3\times3$，不加 padding、stride 为 1，那么输出是 $2\times2$。如果把输入拉平成 $16\times1$ 向量，把输出拉平成 $4\times1$ 向量，就可以写成：
+\[
+\underbrace{y}_{4\times1}
+=
+\underbrace{C}_{4\times16}
+\underbrace{x}_{16\times1}.
+\]
+
+这里的 $C$ 不是普通随便写的矩阵，而是由 $3\times3$ filter 的权重按滑动位置排出来的矩阵。每一行对应一次卷积窗口的计算。
+
+\paragraph{转置卷积的核心想法}
+
+转置卷积不是“真的把卷积完全逆回去”，而是使用卷积矩阵的转置：
+\[
+x'=C^T y.
+\]
+
+如果普通卷积是：
+\[
+\underbrace{C}_{4\times16}
+\underbrace{x}_{16\times1}
+=
+\underbrace{y}_{4\times1},
+\]
+那么转置卷积就是：
+\[
+\underbrace{C^T}_{16\times4}
+\underbrace{y}_{4\times1}
+=
+\underbrace{x'}_{16\times1}.
+\]
+
+最后把 $x'$ reshape 回去，就会得到一个 $4\times4$ 的输出。也就是说：
+\[
+2\times2 \rightarrow 4\times4.
+\]
+
+这就是图里说的：用 $C^T$ 把 $4\times1$ 的小向量变成 $16\times1$ 的大向量，再 reshape 成 $4\times4$。
+
+\paragraph{为什么叫“转置卷积”}
+
+因为它用的是普通卷积矩阵 $C$ 的转置 $C^T$。所以名字里的“转置”指的是\textbf{矩阵转置}，不是说它一定能完美还原原图。
+
+更准确地说：
+\begin{itemize}
+  \item 普通卷积负责\textbf{提取特征并缩小空间尺寸}；
+  \item 转置卷积负责\textbf{学习一种放大方式，把小特征图变成大特征图}；
+  \item 它的参数也是可学习的，不是简单插值。
+\end{itemize}
+
+\paragraph{和反卷积 Deconvolution 的关系}
+
+有些课件会把 transposed convolution 叫作 deconvolution，但这容易误解。严格来说，它通常不是数学意义上的“卷积逆运算”，因为普通卷积把信息压缩后，很多细节已经丢失了，不能靠一个操作完全恢复。
+
+所以考试或面试里更稳的说法是：
+\[
+\text{Transposed convolution is not the true inverse of convolution.}
+\]
+它只是一个\textbf{可学习的上采样层}。
+
+\paragraph{和普通上采样的区别}
+
+常见的放大图片方法有两类：
+\begin{itemize}
+  \item \textbf{插值上采样：} 例如 nearest neighbor、bilinear interpolation，规则是人工固定的，没有学习参数；
+  \item \textbf{转置卷积：} 放大规则由网络学习得到，有可训练参数。
+\end{itemize}
+
+记忆方式：
+\[
+\text{插值上采样靠固定规则，转置卷积靠学习参数。}
+\]
+
+\paragraph{一句话总结}
+
+转置卷积可以理解为：先把普通卷积写成矩阵乘法 $y=Cx$，再用转置矩阵 $C^T$ 让小 feature map 变回更大的 feature map。它主要用于上采样，但不是严格意义上的“恢复原图”。
+
+\subsubsection{经典 CNN}
+
+\begin{itemize}
+  \item LeNet-5：早期手写数字识别网络；
+  \item AlexNet：推动深度 CNN 在 ImageNet 上成功；
+  \item VGG：使用大量 $3\times3$ 小卷积堆叠；
+  \item ResNet：引入残差连接，解决深层网络退化问题。
+\end{itemize}
+
+\paragraph{LeNet-5 图解}
+
+LeNet-5 可以理解成一个“看图识字”的流水线。输入是一张手写字符或数字图片，网络从左到右一层一层处理：先找局部笔画，再把信息压缩，再找更复杂的形状，最后判断它像哪个类别。
+
+图里的结构是：
+\[
+\text{CONV1} \rightarrow \text{POOL1} \rightarrow \text{CONV2} \rightarrow
+\text{POOL2} \rightarrow \text{FC1} \rightarrow \text{FC2}.
+\]
+
+逐个看：
+\begin{itemize}
+  \item \textbf{CONV1 / CONV2：卷积层。} 可以理解成拿一个小窗口在图片上滑动，专门找局部特征，比如边缘、横线、竖线、弯钩、笔画方向。
+  \item \textbf{POOL1 / POOL2：池化层，也叫下采样。} 可以理解成把特征图缩小，只保留比较重要的信息，让计算量变小，也让模型不那么在意笔画轻微移动。
+  \item \textbf{FC1 / FC2：全连接层。} 可以理解成最后的“判卷老师”，把前面找到的所有证据汇总起来，判断图片属于哪个数字或字符。
+\end{itemize}
+
+图中两个参数也很重要：
+\begin{itemize}
+  \item \textbf{$5\times5$, stride 1：} 卷积层每次看一个 $5\times5$ 的小区域，窗口每次移动 1 个像素。移动得细，所以能比较密集地扫描图片。
+  \item \textbf{$2\times2$, stride 2：} 池化层每次看一个 $2\times2$ 的小区域，窗口每次移动 2 个像素。这样特征图会明显变小，相当于做压缩。
+\end{itemize}
+
+更直观地说，LeNet-5 的工作流程是：
+\begin{enumerate}
+  \item 输入图片，比如一张手写的“K”或数字；
+  \item 第一层卷积找简单特征，比如短线、边缘、拐角；
+  \item 第一层池化把这些特征图缩小，保留重点；
+  \item 第二层卷积把简单特征组合成更复杂的笔画形状；
+  \item 第二层池化继续压缩；
+  \item 全连接层根据所有特征做最终分类。
+\end{enumerate}
+
+记忆方式：
+\[
+\text{卷积负责找特征，池化负责压缩特征，全连接负责做判断。}
+\]
+
+LeNet-5 的意义在于，它奠定了经典 CNN 的基本套路：\textbf{卷积提特征，池化降尺寸，最后分类}。后来的 AlexNet、VGG、ResNet 虽然更深更大，但基本思想和这条路线是一脉相承的。
+
+ResNet 的核心是：
+\[
+y=F(x)+x.
+\]
+如果深层网络暂时学不到有用变换，可以让 $F(x)\approx0$，至少保留输入 $x$，训练更稳定。
+
+\subsubsection{MNIST/PyTorch 训练流程}
+
+课堂中的手写数字实验可以作为 CNN 工程流程模板：
+\begin{enumerate}
+  \item 读取图片和标签，例如 MNIST 的 $28\times28$ 单通道灰度图；
+  \item 把像素归一化到 $[0,1]$，并整理成形状 $(N,C,H,W)$；
+  \item 定义网络：卷积 $\to$ 激活 $\to$ 池化 $\to$ 卷积 $\to$ 池化 $\to$ 全连接分类；
+  \item 用交叉熵损失训练，因为数字识别是 $10$ 类分类；
+  \item 训练集反向传播更新参数，测试集只评估准确率。
+\end{enumerate}
+
+注意形状变化：黑白图像输入可写成 $1\times28\times28$；卷积层增加通道数，池化层减小空间尺寸；进入全连接层前通常要 flatten。
+
+\subsection{计算机视觉任务：分割与检测}
+
+图像任务常见三类：
+\begin{itemize}
+  \item Classification：判断整张图是什么；
+  \item Semantic Segmentation：给每个像素分类；
+  \item Object Detection：找出目标位置并分类。
+\end{itemize}
+
+\subsubsection{语义分割}
+
+语义分割输出和输入图像同样大小的类别图：
+\[
+\text{每个像素} \rightarrow \text{一个类别}.
+\]
+例如医学图像中，把每个像素标成“病灶”或“背景”。
+
+常见结构：
+\begin{itemize}
+  \item FCN：把全连接层改成卷积层，实现密集预测；
+  \item U-Net：编码器提取语义，解码器恢复分辨率，并通过 skip connection 连接浅层细节。
+\end{itemize}
+
+\paragraph{下采样与上采样}
+
+语义分割需要同时满足两点：
+\begin{itemize}
+  \item 要理解图像中是什么物体，需要深层语义特征；
+  \item 要给每个像素分类，需要恢复空间分辨率。
+\end{itemize}
+
+因此分割网络常采用 encoder-decoder 结构：
+\[
+\text{输入图像}
+\rightarrow
+\text{下采样提取语义}
+\rightarrow
+\text{上采样恢复尺寸}
+\rightarrow
+\text{逐像素分类}.
+\]
+
+\textbf{下采样}通过 stride convolution 或 pooling 缩小特征图，使感受野变大、语义更强，但空间细节会丢失。\textbf{上采样}通过插值、转置卷积或其他解码器结构把特征图放大回接近原图大小。
+
+\paragraph{FCN}
+
+FCN（Fully Convolutional Network）的核心思想是：把分类网络最后的全连接层改成卷积层，使网络能输出空间 feature map，而不是只输出整张图的一个类别。这样就可以对每个位置做分类。
+
+FCN 的意义：
+\begin{itemize}
+  \item 第一次系统地把 CNN 用于端到端语义分割；
+  \item 用卷积替代全连接，允许输入任意尺寸图像；
+  \item 通过上采样把低分辨率预测恢复到像素级输出。
+\end{itemize}
+
+\paragraph{U-Net}
+
+U-Net 常用于医学图像分割，结构像一个 U：
+\[
+\text{Encoder 下采样} \rightarrow \text{Bottleneck} \rightarrow \text{Decoder 上采样}.
+\]
+
+它的关键是\textbf{跳跃连接（skip connection）}：把 encoder 浅层的高分辨率特征直接连接到 decoder 对应层。原因是：
+\begin{itemize}
+  \item 深层特征语义强，但位置细节弱；
+  \item 浅层特征细节多，但语义弱；
+  \item skip connection 把两者结合，既知道“是什么”，又知道“在哪里”。
+\end{itemize}
+
+考试中可写：
+\[
+\text{U-Net}=\text{编码器下采样提语义}+\text{解码器上采样恢复分辨率}+\text{跳连补细节}.
+\]
+
+\subsubsection{目标检测}
+
+目标检测同时做两件事：
+\[
+\text{Object Detection}=\text{Classification}+\text{Localization}.
+\]
+输出通常包括：
+\[
+(\text{类别}, x,y,w,h, \text{置信度}).
+\]
+
+经典方法：
+\begin{itemize}
+  \item R-CNN：先生成候选区域，再对每个区域用 CNN 分类，慢；
+  \item Fast R-CNN：整图只做一次 CNN，再在特征图上裁剪区域；
+  \item Faster R-CNN：用 RPN 网络生成候选框；
+  \item YOLO：把检测看成单次回归，一次前向传播直接输出框和类别，速度快。
+\end{itemize}
+
+\paragraph{R-CNN 系列}
+
+理解这三种方法时，最好固定同一个例子：
+
+\begin{quote}
+假设有一张图片，里面有沙发、桌子和一只猫。目标检测要做的是：把猫的位置框出来，并判断这个框里的物体是 ``cat''。
+\end{quote}
+
+\textbf{R-CNN} 的思路是：先找很多可能有物体的区域，再把这些区域逐个拿去判断。
+\begin{enumerate}
+  \item 先用 selective search 在原图上生成很多候选框（proposals），例如 2000 个框；
+  \item 这些框可能包括：猫头、整只猫、沙发、桌子、猫加沙发的一部分等；
+  \item 对每一个候选框，都从原图中裁剪出来，缩放成 CNN 需要的大小；
+  \item 每个裁剪出来的小图都单独送入 CNN 提取特征；
+  \item 最后用分类器判断这个框里是猫、狗、车还是背景，并用回归器微调边界框。
+\end{enumerate}
+
+所以 R-CNN 的问题是：如果有 2000 个候选框，就要跑 2000 次 CNN。很多候选框之间高度重叠，例如 ``猫头''、``整只猫''、``猫加一点沙发''，但 R-CNN 会重复计算这些区域，因此速度很慢。
+
+\[
+\text{R-CNN}=\text{先找候选框}+\text{每个候选框单独跑 CNN}
+\]
+
+\textbf{Fast R-CNN} 的改进是：整张图先只跑一次 CNN，得到整张图的共享特征图（feature map），然后在特征图上处理候选框。
+
+仍然用上面的猫图举例：
+\begin{enumerate}
+  \item 原图先整体经过一次 CNN，得到 feature map；
+  \item selective search 仍然负责在原图上提出候选框，例如 ``整只猫'' 这个框；
+  \item 把原图上的候选框位置映射到 feature map 上；
+  \item 在 feature map 上取出对应区域的特征；
+  \item 用 RoI Pooling 把不同大小的区域特征变成固定大小；
+  \item 最后进行分类和边界框回归。
+\end{enumerate}
+
+Fast R-CNN 快的原因是：CNN 的大部分卷积计算只对整张图做一次。后面处理不同候选框时，使用的是共享的 feature map，而不是把每个框重新送进 CNN。
+
+\[
+\text{Fast R-CNN}=\text{整图跑一次 CNN}+\text{在 feature map 上裁剪候选区域}
+\]
+
+\textbf{Faster R-CNN} 的进一步改进是：连候选框也不用 selective search 生成，而是让神经网络自己学习生成候选框。这个网络叫 Region Proposal Network（RPN）。
+
+继续用猫图举例：
+\begin{enumerate}
+  \item 原图先整体经过 CNN，得到 feature map；
+  \item RPN 在 feature map 上滑动检查：这里像不像有物体？
+  \item 在可能有物体的位置，RPN 会产生若干候选框，例如猫附近的几个框；
+  \item RPN 给每个框一个 ``是否有物体'' 的分数，并粗略调整框的位置；
+  \item 检测网络再对 RPN 给出的候选框做精细分类：这是猫、狗、车还是背景；
+  \item 同时继续修正边界框，使其更贴合猫的轮廓。
+\end{enumerate}
+
+因此 Faster R-CNN 可以看成：
+\[
+\text{Faster R-CNN}=\text{Fast R-CNN}+\text{RPN 自动生成候选框}
+\]
+
+RPN 的作用可以直观理解为：它不是最终判断 ``这是猫'' 的主分类器，而是先替后面的检测网络指出 ``哪些地方可能有物体''。
+
+\[
+\text{R-CNN：候选框逐个裁剪原图，再逐个跑 CNN}
+\]
+\[
+\text{Fast R-CNN：整图跑一次 CNN，再在特征图上取候选区域}
+\]
+\[
+\text{Faster R-CNN：用 RPN 学习生成候选框，不再依赖 selective search}
+\]
+
+\begin{center}
+\small
+\begin{tabular}{p{2.4cm}p{3.0cm}p{3.2cm}p{4.8cm}}
+\toprule
+方法 & 候选框来源 & CNN 怎么跑 & 关键问题/改进 \\
+\midrule
+R-CNN & selective search & 每个候选框单独跑一次 & 重复计算多，慢 \\
+Fast R-CNN & selective search & 整张图只跑一次 & 共享 feature map，减少重复卷积 \\
+Faster R-CNN & RPN 网络 & 整张图只跑一次 & 候选框生成也由网络学习 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+一句话记忆：
+\begin{align*}
+\text{R-CNN} &: \text{一块一块小图分别看；}\\
+\text{Fast R-CNN} &: \text{整张图先看一遍，再处理候选区域；}\\
+\text{Faster R-CNN} &: \text{连 ``看哪里'' 也让网络自己学。}
+\end{align*}
+
+\paragraph{YOLO}
+
+YOLO（You Only Look Once）把目标检测视为一个端到端回归问题：一次前向传播同时预测多个边界框、类别概率和置信度。它速度快，适合实时检测；但早期版本对小目标和密集目标不如两阶段方法稳定。
+
+两类检测框架对比：
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+类型 & 代表 & 特点 \\
+\midrule
+Two-stage & Faster R-CNN & 先生成候选框再分类，精度高但慢 \\
+One-stage & YOLO/SSD & 直接预测框和类别，速度快 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{CNN 与 Transformer 在视觉中的结合}
+
+CNN 擅长局部特征，self-attention 擅长全局关系。视觉中可以：
+\begin{itemize}
+  \item 在 CNN feature map 上加 self-attention；
+  \item 使用 Vision Transformer，把图像切成 patches，当作 token 序列处理；
+  \item 用 Transformer 做目标检测，例如 DETR。
+\end{itemize}
+
+\paragraph{Vision Transformer（ViT）}
+
+ViT 的做法是把图像切成固定大小的 patches，例如 $16\times16$。每个 patch 展平成向量后通过线性层变成 patch embedding，再加位置编码，作为 Transformer 的 token 序列：
+\[
+\text{image}\rightarrow\text{patches}\rightarrow\text{patch embeddings}\rightarrow\text{Transformer Encoder}.
+\]
+
+ViT 和 CNN 的区别：
+\begin{itemize}
+  \item CNN 有强图像先验：局部连接、参数共享、平移等变；
+  \item ViT 主要依赖 self-attention 建模 patch 之间的全局关系；
+  \item CNN 在数据少时更容易训练，ViT 通常需要更多数据或预训练；
+  \item ViT 的优势是全局建模能力强，适合和大规模预训练结合。
+\end{itemize}
+
+一句话：
+\[
+\begin{gathered}
+\text{CNN 从局部卷积逐渐扩大感受野；}\\
+\text{ViT 一开始就让 patch 之间通过 attention 建立全局关系。}
+\end{gathered}
+\]
+
+\subsubsection{图像字幕与多模态大模型}
+
+图像字幕（image captioning）可以看作“把图像翻译成自然语言”。典型结构是：
+\[
+\text{CNN/ViT Encoder} \rightarrow \text{语言 Decoder}.
+\]
+编码器把图像变成视觉特征，解码器像语言模型一样逐词生成描述。
+
+如果只把整张图压成一个向量，会出现信息瓶颈；更好的做法是保留空间 feature map，让解码器在生成每个词时对不同图像区域做 attention。例如生成“dog”时关注狗的区域，生成“grass”时关注草地。
+
+视觉-语言大模型（如 LLaVA 一类思想）进一步把视觉编码器输出映射到大语言模型的 embedding 空间，再用图文指令数据微调，使模型能做图片问答、图像推理和多模态对话。
+
+\subsection{深度生成模型：GAN、VAE、Diffusion}
+
+生成模型的目标是学习数据分布，并从中采样新样本：
+\[
+z\sim p(z),\quad x=G(z).
+\]
+其中 $z$ 是 latent code，$G$ 是生成器。
+
+统一理解：真实数据服从复杂分布 $p_{\text{data}}(x)$，生成模型从简单分布（如高斯噪声）采样，再通过神经网络变换成复杂样本，得到模型分布 $p_{\text{model}}(x)$。训练目标就是让
+\[
+p_{\text{model}}(x)\approx p_{\text{data}}(x).
+\]
+语言模型学习真实语料的分布，图像生成模型学习真实图像的分布，本质相同。
+
+\subsubsection{GAN}
+
+GAN 包含两个网络：
+\begin{itemize}
+  \item Generator $G$：把随机噪声 $z$ 变成假样本 $G(z)$；
+  \item Discriminator $D$：判断输入是真样本还是假样本。
+\end{itemize}
+
+它们像一个对抗游戏：
+\[
+G:\text{尽量骗过 }D,\quad D:\text{尽量识别真假}.
+\]
+
+经典目标函数：
+\[
+\min_G\max_D
+\mathbb{E}_{x\sim p_{\text{data}}}\log D(x)
++\mathbb{E}_{z\sim p(z)}\log(1-D(G(z))).
+\]
+
+例子：动漫头像生成中，$G$ 从随机向量生成头像，$D$ 判断头像是真实数据还是生成数据。训练后，$G$ 学会生成逼真的头像。
+
+\textbf{训练过程}通常轮流进行：
+\begin{enumerate}
+  \item 固定 $G$，用真实样本和生成样本训练 $D$，让 $D$ 更会辨别真假；
+  \item 固定 $D$，训练 $G$，让 $G(z)$ 更容易骗过 $D$；
+  \item 重复博弈，理想状态下生成分布逼近真实分布。
+\end{enumerate}
+
+GAN 的问题也来自这种博弈：两个网络必须配合进步，若一方过强或过弱，训练会不稳定，可能出现模式崩塌（只会生成少数几类样本）。
+
+\paragraph{CycleGAN}
+
+CycleGAN 用于\textbf{无配对图像到图像转换}，例如马 $\leftrightarrow$ 斑马、夏天 $\leftrightarrow$ 冬天。普通监督式图像转换需要成对样本 $(x,y)$，但现实中很难获得完全对应的一张马图和一张斑马图。CycleGAN 的目标是在没有配对样本的情况下学习两个域之间的映射。
+
+设两个图像域为 $X$ 和 $Y$，CycleGAN 学两个生成器：
+\[
+G:X\rightarrow Y,\qquad F:Y\rightarrow X.
+\]
+以及两个判别器：
+\[
+D_Y:\text{判断 }Y\text{ 域真假},\qquad
+D_X:\text{判断 }X\text{ 域真假}.
+\]
+
+除了 GAN 的对抗损失，还加入\textbf{循环一致性损失}：
+\[
+F(G(x))\approx x,\qquad G(F(y))\approx y.
+\]
+意思是：一张马图变成斑马图后，再变回马图，应当接近原图；反方向也一样。这样可以防止生成器随便把输入变成某张目标域图片，而是保留原图结构。
+
+一句话：
+\[
+\text{CycleGAN}=\text{两个方向的 GAN}+\text{循环一致性约束}.
+\]
+
+\subsubsection{VAE}
+
+普通 Autoencoder 把输入压缩成一个固定 latent code，再重构：
+\[
+x\rightarrow z\rightarrow \hat{x}.
+\]
+但普通 AE 的 latent space 不一定连续、规则，直接随机采样 $z$ 可能生成无意义内容。
+
+VAE 的做法是让 Encoder 输出分布参数：
+\[
+\mu(x),\quad \sigma(x),
+\]
+再从分布中采样：
+\[
+z\sim \mathcal{N}(\mu,\sigma^2).
+\]
+
+VAE 的直觉：
+\begin{itemize}
+  \item reconstruction loss：重构要像原图；
+  \item KL regularization：latent distribution 要接近标准正态分布，方便采样。
+\end{itemize}
+
+VAE 的优点是 latent space 更连续、可解释；缺点是生成结果可能偏模糊。
+
+\textbf{为什么要约束 latent code}：普通自编码器只要求能重构，latent space 可能是离散、空洞、不连续的；随机从中取一个点，解码后可能是无意义图像。VAE 强制 latent code 接近标准高斯分布，使相近的 $z$ 解码出相似样本，空间更连续，也方便随机采样生成。
+
+\paragraph{重参数化技巧}
+
+VAE 需要从
+\[
+z\sim \mathcal{N}(\mu(x),\sigma^2(x))
+\]
+中采样，但直接采样会让梯度难以从 decoder 传回 encoder。重参数化技巧把采样写成：
+\[
+z=\mu(x)+\sigma(x)\odot\epsilon,\qquad
+\epsilon\sim\mathcal{N}(0,I).
+\]
+这样随机性来自 $\epsilon$，而 $\mu,\sigma$ 仍然在可微计算图中，可以反向传播。
+
+VAE 损失通常写成：
+\[
+L=L_{\text{rec}}+\beta D_{\mathrm{KL}}\left(q_\phi(z\mid x)\|p(z)\right).
+\]
+其中重构损失保证生成样本像输入，KL 项让 latent distribution 靠近标准正态分布。$\beta$ 控制两者权重，普通 VAE 可看作 $\beta=1$。
+
+\subsubsection{Diffusion Model}
+
+Diffusion 的核心是：\textbf{先逐步加噪声把数据变成纯噪声，再学习反向去噪，从噪声生成数据}。
+
+Forward process：
+\[
+x_0\rightarrow x_1\rightarrow\cdots\rightarrow x_T,
+\]
+逐步加入高斯噪声。
+
+Reverse process：
+\[
+x_T\rightarrow x_{T-1}\rightarrow\cdots\rightarrow x_0,
+\]
+模型学习每一步如何去噪。
+
+实践中常训练网络预测噪声：
+\[
+\epsilon_\theta(x_t,t)\approx \epsilon.
+\]
+损失可以写成：
+\[
+L=\mathbb{E}\left[\|\epsilon-\epsilon_\theta(x_t,t)\|^2\right].
+\]
+
+注意：模型通常不是直接预测“干净图像”，而是预测当前 $x_t$ 中应该去掉的噪声 $\epsilon$。时间步 $t$ 也要编码后输入网络，因为不同噪声强度下去噪策略不同。常用 U-Net 作为去噪网络。
+
+直觉例子：给一张猫图逐渐加噪声直到看不出内容；训练模型反过来每一步擦掉一点噪声，最后从纯噪声生成猫图。
+
+\paragraph{加噪与去噪的考试版理解}
+
+扩散模型分两条链：
+\begin{itemize}
+  \item \textbf{前向扩散}：固定过程，不需要学习，逐步向真实图像加高斯噪声；
+  \item \textbf{反向生成}：可学习过程，从纯噪声开始，模型一步步预测并去掉噪声。
+\end{itemize}
+
+训练时随机选一个时间步 $t$，把干净图像 $x_0$ 加噪得到 $x_t$，然后让网络预测加入的噪声 $\epsilon$。如果网络能准确预测噪声，就能在采样时从噪声逐步还原出图像。
+
+常用 U-Net 作为噪声预测网络，因为 U-Net 既能通过下采样获得全局语义，又能通过上采样和 skip connection 保留空间细节。时间步 $t$ 通常编码后注入网络，让模型知道当前噪声强度。
+
+\[
+\text{Diffusion}=\text{训练时学会去噪；生成时从纯噪声反复去噪。}
+\]
+
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+模型 & 核心思想 & 优点 & 常见问题 \\
+\midrule
+GAN & 生成器和判别器对抗 & 图像锐利 & 训练不稳定、模式崩塌 \\
+VAE & 概率式自编码器 & latent space 规则 & 结果可能模糊 \\
+Diffusion & 逐步去噪生成 & 质量高、训练稳 & 采样较慢 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{无监督学习}
+
+无监督学习只有输入 $x$，没有人工标注的 $y$。它不直接学习“输入到标签”的映射，而是发现数据自身的结构。
+
+常见无监督任务：
+\begin{itemize}
+  \item \textbf{聚类}：把相似样本分到同一组，例如用户分群、图像区域划分；
+  \item \textbf{降维}：把高维数据压缩到低维，同时尽量保留主要信息，例如 PCA、Autoencoder；
+  \item \textbf{生成建模}：学习数据分布并采样新样本，例如 VAE、GAN、Diffusion；
+  \item \textbf{异常检测}：找出和大多数样本不同的点。
+\end{itemize}
+
+考试中要注意：无监督学习不是“没有目标”，而是没有人工标签。它仍然有优化目标，例如 K-Means 最小化簇内平方距离，PCA 最大化投影方差，VAE/GAN/Diffusion 学习数据分布。
+
+\subsection{K-Means 聚类}
+
+聚类是无监督学习任务：没有标签，只根据样本之间的相似性把数据分成若干组。
+
+K-Means 的目标是把数据分成 $K$ 个簇，每个簇用一个中心点（centroid）表示。
+
+老师的直觉说法：每个簇都要选一个“代表”，簇内成员应尽量靠近自己的代表；站在每个样本角度，它也应选择离自己最近的代表。
+
+\subsubsection{算法流程}
+
+\begin{enumerate}
+  \item 随机初始化 $K$ 个中心点；
+  \item 把每个样本分配给最近的中心点；
+  \item 对每个簇，重新计算均值作为新中心点；
+  \item 重复 2、3，直到中心点变化很小或分配不再变化。
+\end{enumerate}
+
+目标函数是最小化簇内平方距离：
+\[
+J=\sum_{i=1}^{N}\|x_i-\mu_{c_i}\|^2.
+\]
+其中 $\mu_{c_i}$ 是样本 $x_i$ 所属簇的中心。
+
+\subsubsection{一个一维例子}
+
+数据：
+\[
+\{1,2,3,10,11,12\},\quad K=2.
+\]
+初始化中心：
+\[
+\mu_1=1,\quad \mu_2=10.
+\]
+第一次分配：
+\[
+C_1=\{1,2,3\},\quad C_2=\{10,11,12\}.
+\]
+更新中心：
+\[
+\mu_1=\frac{1+2+3}{3}=2,\quad
+\mu_2=\frac{10+11+12}{3}=11.
+\]
+再次分配不变，算法收敛。
+
+\subsubsection{K-Means 注意点}
+
+\begin{itemize}
+  \item 需要预先指定 $K$；
+  \item 对初始中心敏感，可用 K-Means++ 改善；
+  \item 假设簇大致是球形；
+  \item 对异常值敏感；
+  \item 常用 elbow method 根据簇内误差下降幅度选择 $K$。
+\end{itemize}
+
+\textbf{两个不确定性}：
+\begin{itemize}
+  \item $K$ 的数量由人指定，太小会把不同簇合并，太大会把一个自然簇拆碎；
+  \item 初始中心随机，可能收敛到局部最优，因此常运行多次取最小 $J$。
+\end{itemize}
+
+\paragraph{K-Means 适合与不适合}
+
+K-Means 适合簇形状接近球形、簇大小差不多、距离度量有意义的数据。它常用于用户分群、图像颜色量化、简单聚类 baseline。
+
+不适合的情况：
+\begin{itemize}
+  \item 簇是非凸形状，如月牙形；
+  \item 不同簇密度差异很大；
+  \item 数据有很多异常值；
+  \item 特征尺度差异大但未标准化。
+\end{itemize}
+
+所以使用 K-Means 前通常要做标准化，并多次随机初始化或使用 K-Means++。
+
+\subsection{PCA 降维}
+
+PCA（Principal Component Analysis）用于把高维数据投影到低维空间，同时尽量保留方差。
+
+\subsubsection{PCA 的直觉}
+
+如果二维数据大致沿一条斜线分布，那么这条斜线方向就是第一主成分。把数据投影到这条线，可以用一维表示大部分信息。
+
+PCA 的目标：
+\[
+\text{选择投影方向，使投影后的方差最大}.
+\]
+
+老师说“寻找变化最剧烈的维度再投影”，指的就是：数据在哪个方向上散得最开，哪个方向就包含最多区分信息。PCA 把这个方向作为第一主成分；第二主成分是在与第一主成分正交的方向中，继续找方差最大的方向。
+
+\[
+\text{方差大} \Rightarrow \text{样本差异明显} \Rightarrow \text{信息保留更多}.
+\]
+
+降维时，把数据投影到前几个主成分上，相当于保留变化最明显的方向，丢弃变化很小、可能主要是噪声的方向。
+
+设中心化后的数据协方差矩阵为 $S$，投影方向为单位向量 $u$。投影后的方差为
+\[
+u^\top S u,\qquad \|u\|=1.
+\]
+因此第一主成分就是让 $u^\top S u$ 最大的方向，也就是 $S$ 最大特征值对应的特征向量。第二主成分在与第一主成分正交的方向里继续找最大方差。
+
+\subsubsection{算法流程}
+
+\begin{enumerate}
+  \item 对数据中心化；
+  \item 计算协方差矩阵 $S$；
+  \item 对 $S$ 做特征值分解；
+  \item 按特征值从大到小排序；
+  \item 选择前 $k$ 个特征向量作为主成分；
+  \item 将原数据投影到这 $k$ 个方向上。
+\end{enumerate}
+
+特征值表示该方向保留的方差大小。舍弃小特征值对应的方向，意味着舍弃方差较小的信息。
+
+投影后的低维数据常记作
+\[
+Z=XU_k,
+\]
+其中 $U_k$ 由前 $k$ 个主成分组成。人脸例子中，少量主成分就能保留脸部轮廓；$k$ 越大，重构越精细，但压缩效果越弱。
+
+\subsubsection{PCA 的具体计算例子}
+
+假设有 3 个二维样本：
+\[
+X=
+\begin{bmatrix}
+1 & 2\\
+2 & 3\\
+3 & 4
+\end{bmatrix}.
+\]
+可以理解为三个点 $(1,2),(2,3),(3,4)$，它们大致沿一条斜线分布。
+
+\paragraph{第一步：中心化}
+
+中心化就是每个特征减去自己的均值。第一列均值为 $2$，第二列均值为 $3$，所以均值向量是
+\[
+\mu=[2,3].
+\]
+每个样本减去均值后得到
+\[
+X_c=
+\begin{bmatrix}
+1-2 & 2-3\\
+2-2 & 3-3\\
+3-2 & 4-3
+\end{bmatrix}
+=
+\begin{bmatrix}
+-1 & -1\\
+0 & 0\\
+1 & 1
+\end{bmatrix}.
+\]
+直观上，中心化就是把整团数据平移到原点附近。注意：中心化是 $x-\text{mean}$，标准化才是 $(x-\text{mean})/\text{std}$。
+
+\paragraph{第二步：计算协方差矩阵}
+
+中心化后，协方差矩阵为
+\[
+S=\frac{1}{n-1}X_c^\top X_c.
+\]
+这里 $n=3$，因此
+\[
+X_c^\top X_c
+=
+\begin{bmatrix}
+-1 & 0 & 1\\
+-1 & 0 & 1
+\end{bmatrix}
+\begin{bmatrix}
+-1 & -1\\
+0 & 0\\
+1 & 1
+\end{bmatrix}
+=
+\begin{bmatrix}
+2 & 2\\
+2 & 2
+\end{bmatrix}.
+\]
+所以
+\[
+S=\frac{1}{2}
+\begin{bmatrix}
+2 & 2\\
+2 & 2
+\end{bmatrix}
+=
+\begin{bmatrix}
+1 & 1\\
+1 & 1
+\end{bmatrix}.
+\]
+
+协方差矩阵可以理解为：
+\[
+S=
+\begin{bmatrix}
+\text{特征 1 的方差} & \text{特征 1 和特征 2 的协方差}\\
+\text{特征 2 和特征 1 的协方差} & \text{特征 2 的方差}
+\end{bmatrix}.
+\]
+本例中协方差为正，表示特征 1 变大时，特征 2 也倾向于一起变大。
+
+\paragraph{第三步：特征值分解}
+
+对协方差矩阵
+\[
+S=
+\begin{bmatrix}
+1 & 1\\
+1 & 1
+\end{bmatrix}
+\]
+做特征值分解，就是找满足
+\[
+Su=\lambda u
+\]
+的方向 $u$ 和方差大小 $\lambda$。本例中有两组主要结果：
+\[
+\lambda_1=2,\qquad
+u_1=\frac{1}{\sqrt{2}}
+\begin{bmatrix}
+1\\
+1
+\end{bmatrix},
+\]
+\[
+\lambda_2=0,\qquad
+u_2=\frac{1}{\sqrt{2}}
+\begin{bmatrix}
+1\\
+-1
+\end{bmatrix}.
+\]
+
+其中 $u_1$ 表示沿着 $(1,1)$ 的斜线方向，特征值 $\lambda_1=2$ 表示这个方向上的方差大；$u_2$ 表示与其垂直的方向，特征值 $\lambda_2=0$ 表示这个方向几乎没有变化。因此如果从二维降到一维，PCA 会保留 $u_1$，舍弃 $u_2$。
+
+\paragraph{第四步：投影到主成分}
+
+如果只保留第一主成分，
+\[
+U_k=u_1=\frac{1}{\sqrt{2}}
+\begin{bmatrix}
+1\\
+1
+\end{bmatrix},
+\]
+则低维表示为
+\[
+Z=X_cU_k
+=
+\begin{bmatrix}
+-1 & -1\\
+0 & 0\\
+1 & 1
+\end{bmatrix}
+\frac{1}{\sqrt{2}}
+\begin{bmatrix}
+1\\
+1
+\end{bmatrix}
+=
+\begin{bmatrix}
+-\sqrt{2}\\
+0\\
+\sqrt{2}
+\end{bmatrix}.
+\]
+原来每个样本需要两个坐标，现在每个样本只需要一个坐标。因为这些点本来几乎就在一条斜线上，所以降到一维后仍然保留了主要信息。
+
+这个例子对应的结论是：
+\begin{itemize}
+  \item \textbf{中心化}：把数据移到原点附近；
+  \item \textbf{协方差矩阵}：描述特征如何一起变化；
+  \item \textbf{特征值分解}：找出方差最大的方向。
+\end{itemize}
+
+\subsubsection{PCA、Autoencoder 对比}
+
+\begin{itemize}
+  \item PCA 是线性降维；
+  \item 线性 Autoencoder 在一定条件下类似 PCA；
+  \item 非线性 Autoencoder 可以学习更复杂的低维表示；
+  \item Denoising Autoencoder 用损坏输入恢复原始输入，能学到更鲁棒特征。
+\end{itemize}
+
+\section{强化学习}
+
+\subsection{强化学习基本概念}
+
+强化学习研究的是：智能体（agent）在环境中行动，通过奖励学习策略，使长期回报最大。
+
+三类学习对比：
+\begin{itemize}
+  \item 监督学习：数据是 $(x,y)$；
+  \item 无监督学习：数据是 $x$；
+  \item 强化学习：数据来自与环境交互的状态、动作、奖励序列。
+\end{itemize}
+
+\subsubsection{MDP}
+
+马尔可夫决策过程（MDP）用五元组表示：
+\[
+(S,A,P,R,\gamma).
+\]
+其中：
+\begin{itemize}
+  \item $S$：状态集合；
+  \item $A$：动作集合；
+  \item $P$：状态转移概率；
+  \item $R$：奖励函数；
+  \item $\gamma$：折扣因子，控制未来奖励的重要性。
+\end{itemize}
+
+长期回报为：
+\[
+G_t=r_t+\gamma r_{t+1}+\gamma^2r_{t+2}+\cdots.
+\]
+
+\textbf{马尔可夫性}：下一步状态只依赖当前状态和动作，不依赖更早历史：
+\[
+P(s_{t+1}\mid s_t,a_t,s_{t-1},\ldots)=P(s_{t+1}\mid s_t,a_t).
+\]
+直觉上，打游戏时只要知道当前画面和当前操作，就能决定下一步可能出现什么状态，不必记住从开局到现在的全部历史。
+
+\textbf{折扣因子 $\gamma$}：越远的奖励越不可靠，所以要打折。$\gamma$ 越接近 1，越重视长期收益；越接近 0，越重视眼前奖励。
+
+\subsubsection{Policy、Value 和 Q 函数}
+
+策略：
+\[
+\pi(a\mid s)
+\]
+表示在状态 $s$ 下选择动作 $a$ 的概率。
+
+状态价值函数：
+\[
+V^\pi(s)=\mathbb{E}[G_t\mid s_t=s].
+\]
+
+动作价值函数：
+\[
+Q^\pi(s,a)=\mathbb{E}[G_t\mid s_t=s,a_t=a].
+\]
+
+如果知道最优 $Q$ 函数，就可以选：
+\[
+\pi^*(s)=\arg\max_a Q^*(s,a).
+\]
+
+\paragraph{状态值与动作值的区别}
+
+\begin{itemize}
+  \item $V(s)$：只评价“这个状态好不好”，不指定当前动作；
+  \item $Q(s,a)$：评价“在这个状态下采取这个动作好不好”。
+\end{itemize}
+
+二者关系：
+\[
+V^\pi(s)=\sum_a\pi(a\mid s)Q^\pi(s,a).
+\]
+如果有最优动作值函数 $Q^*(s,a)$，就可以直接选动作；如果只有 $V(s)$，还需要知道环境转移或策略才能决定动作。
+
+\paragraph{TD Error 的直觉}
+
+TD error 衡量“当前估计”和“走一步后看到的新目标”之间的差距：
+\[
+\delta_t=r_t+\gamma V(s_{t+1})-V(s_t).
+\]
+如果 $\delta_t>0$，说明实际结果比当前估计更好，应提高 $V(s_t)$；如果 $\delta_t<0$，说明当前状态被高估，应降低 $V(s_t)$。
+
+在 Q-Learning 中，TD target 是：
+\[
+r+\gamma\max_{a'}Q(s',a'),
+\]
+TD error 是：
+\[
+r+\gamma\max_{a'}Q(s',a')-Q(s,a).
+\]
+强化学习很多算法都可以理解为不断用 TD error 修正价值估计。
+
+\subsection{Q-Learning 与 DQN}
+
+Q-Learning 使用 Bellman 更新：
+\[
+Q(s,a)\leftarrow Q(s,a)+\alpha
+\left[r+\gamma\max_{a'}Q(s',a')-Q(s,a)\right].
+\]
+
+括号里的项是 TD error：
+\[
+\delta=r+\gamma\max_{a'}Q(s',a')-Q(s,a).
+\]
+
+从机器学习四要素看 Q-Learning：
+\begin{itemize}
+  \item \textbf{数据}：agent 与环境交互得到四元组 $(s,a,r,s')$；
+  \item \textbf{模型}：Q-table 或神经网络 $Q_\theta(s,a)$；
+  \item \textbf{损失}：让当前 $Q(s,a)$ 逼近目标 $r+\gamma\max_{a'}Q(s',a')$；
+  \item \textbf{优化}：表格更新或梯度下降。
+\end{itemize}
+
+当状态空间很大时，Q-table 不可行。DQN 用神经网络近似：
+\[
+Q_\theta(s,a).
+\]
+常见技巧：
+\begin{itemize}
+  \item Experience Replay：把交互经验存起来，随机采样 mini-batch 训练；
+  \item Target Network：用延迟更新的目标网络稳定训练；
+  \item $\epsilon$-greedy：以小概率随机探索，以大概率选择当前最优动作。
+\end{itemize}
+
+Experience Replay 的意义是把连续交互产生的强相关样本打乱，变成更像监督学习的数据集；Target Network 的意义是把训练目标暂时固定住，避免“预测值和目标值同时乱动”导致震荡。
+
+\paragraph{DQN 的经验回放}
+
+Agent 与环境交互得到经验：
+\[
+(s_t,a_t,r_t,s_{t+1},done_t).
+\]
+DQN 把这些经验存入 replay buffer。训练时不是立刻按时间顺序学习，而是从 buffer 中随机采样 mini-batch，构造监督学习式目标：
+\[
+y_t=
+\begin{cases}
+r_t, & done_t=1,\\
+r_t+\gamma\max_{a'}Q_{\theta^-}(s_{t+1},a'), & done_t=0.
+\end{cases}
+\]
+损失为：
+\[
+L(\theta)=\left(y_t-Q_\theta(s_t,a_t)\right)^2.
+\]
+其中 $\theta^-$ 是 target network 参数，更新频率比主网络慢。
+
+经验回放的作用：
+\begin{itemize}
+  \item 打乱时间相关性，避免连续样本太相似；
+  \item 一条经验可被重复利用，提高样本效率；
+  \item 让 DQN 更接近普通 mini-batch 监督学习的训练形式。
+\end{itemize}
+
+\subsubsection{Value-based 与 Policy-based 对比}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+路线 & 学什么 & 如何选动作 \\
+\midrule
+Value-based & $Q(s,a)$ 或 $V(s)$ & 先估值，再取 $\arg\max_a Q(s,a)$ \\
+Policy-based & $\pi_\theta(a\mid s)$ & 直接输出动作概率 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Q-Learning/DQN 是间接路线：先给每个动作打分，再选分最高的动作。Policy Gradient 是直接路线：输入状态后直接给出动作分布。
+
+\subsection{Policy Gradient 与 Actor-Critic}
+
+Policy Gradient 直接学习策略：
+\[
+\pi_\theta(a\mid s).
+\]
+直觉是：
+\begin{itemize}
+  \item 高奖励轨迹中的动作，提高其概率；
+  \item 低奖励轨迹中的动作，降低其概率。
+\end{itemize}
+
+目标可以写成最大化期望回报：
+\[
+J(\theta)=\mathbb{E}_{\tau\sim\pi_\theta}[R(\tau)].
+\]
+策略梯度的直觉形式：
+\[
+\nabla_\theta J(\theta)\approx
+\frac{1}{N}\sum_i R(\tau_i)\nabla_\theta \log P_\theta(\tau_i).
+\]
+含义很直接：奖励 $R$ 大的轨迹，把它的 log probability 往上推；奖励小的轨迹，推动幅度小甚至降低概率。
+
+Actor-Critic 结合了策略和值函数：
+\begin{itemize}
+  \item Actor：输出动作策略 $\pi_\theta(a\mid s)$；
+  \item Critic：估计状态或动作的长期价值。
+\end{itemize}
+
+一种常见形式是用 advantage：
+\[
+A(s,a)=Q(s,a)-V(s).
+\]
+如果 $A(s,a)>0$，说明动作比平均水平好，应该提高概率；如果 $A(s,a)<0$，说明动作较差，应该降低概率。
+
+\subsubsection{PPO：限制策略更新幅度}
+
+策略梯度若一步更新过大，策略可能突然变坏。PPO（Proximal Policy Optimization）用新旧策略概率比限制更新：
+\[
+r_t(\theta)=
+\frac{\pi_\theta(a_t\mid s_t)}
+{\pi_{\theta_{\text{old}}}(a_t\mid s_t)}.
+\]
+再配合裁剪：
+\[
+\min\left(r_t(\theta)A_t,\ 
+\operatorname{clip}(r_t(\theta),1-\epsilon,1+\epsilon)A_t\right).
+\]
+直觉：如果新策略相对旧策略对某动作的概率提高太多，就截断，防止一步走太远。PPO 是 RLHF 中常见的强化学习优化方法。
+
+\subsubsection{GRPO：面向大模型偏好优化的策略方法}
+
+GRPO（Group Relative Policy Optimization）可以理解为 PPO 在大模型训练场景中的一种简化/变体思路。它常用于让模型根据奖励信号优化回答质量。
+
+核心直觉：
+\begin{enumerate}
+  \item 对同一个 prompt 采样一组回答；
+  \item 用奖励模型或规则给每个回答打分；
+  \item 不一定训练单独的 value model，而是在组内比较回答好坏；
+  \item 相对组平均更好的回答提高概率，相对更差的回答降低概率。
+\end{enumerate}
+
+注意：GRPO 不训练 value model/critic，并不表示没有奖励信号。奖励通常来自外部评分器，例如：
+\begin{itemize}
+  \item 数学题：最终答案正确给 $1$，错误给 $0$；
+  \item 代码题：通过测试用例给高分，失败给低分；
+  \item 偏好对齐：用已经训练好的 reward model 给回答打分；
+  \item 规则任务：格式正确、答案包含必要步骤等规则给分。
+\end{itemize}
+也就是说，\textbf{reward model/奖励函数负责打分，critic/value model 负责估计平均水平}。GRPO 可以有 reward model，但省掉了额外训练的 critic/value model。
+
+如果一组回答奖励为 $r_1,\ldots,r_G$，可以用组内标准化得到相对优势：
+\[
+A_i=\frac{r_i-\operatorname{mean}(r_1,\ldots,r_G)}
+{\operatorname{std}(r_1,\ldots,r_G)+\epsilon}.
+\]
+然后像策略梯度一样提高高优势回答的概率、压低低优势回答的概率。
+
+和 PPO 的区别可记为：
+\begin{center}
+\begin{tabular}{p{2.5cm}p{6.2cm}p{5.0cm}}
+\toprule
+方法 & 优势估计 & 特点 \\
+\midrule
+PPO & 通常依赖 value/critic 估计 advantage & 稳定通用，训练组件较多 \\
+GRPO & 通过同组回答的相对奖励估计 advantage & 可减少 value model，适合一题多答比较 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+一句话：
+\[
+\text{PPO 控制新旧策略变化幅度；GRPO 通过组内相对好坏来更新语言模型策略。}
+\]
+
+\subsubsection{这些算法到底在优化什么}
+
+先抓住总目标：强化学习最终都是想让长期回报更大，但不同算法优化的对象不同。
+
+\begin{center}
+\footnotesize
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.0cm}}
+\toprule
+算法 & 直接优化什么 & 好坏信号从哪里来 & 直觉记法 \\
+\midrule
+DQN & 动作价值 $Q_\theta(s,a)$ & Bellman 目标 $r+\gamma\max_{a'}Q(s',a')$ & 先学会给动作打分，再选分最高的动作 \\
+Policy Gradient & 策略概率 $\pi_\theta(a\mid s)$ & 轨迹回报 $R(\tau)$ & 高奖励轨迹中的动作，之后更容易被选到 \\
+Actor-Critic & Actor 的策略 + Critic 的价值估计 & advantage $A(s,a)=Q(s,a)-V(s)$ & Critic 评价动作好坏，再指导 Actor 改概率 \\
+PPO & 被限制更新幅度的策略概率 & advantage + 新旧策略概率比裁剪 & 和 Policy Gradient 一样调概率，但每步不能改太猛 \\
+GRPO & 语言模型生成回答的概率 & 同一 prompt 下多条回答的相对奖励 & 不训练 Critic，用组内平均分当参照 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+更直白地说：
+\begin{itemize}
+  \item \textbf{DQN}：问“这个动作值多少分？”优化的是 $Q(s,a)$，最后选 $Q$ 最大的动作。
+  \item \textbf{Policy Gradient}：问“这个动作以后要不要更常选？”优化的是动作概率 $\pi(a\mid s)$。
+  \item \textbf{Actor-Critic}：Actor 负责选动作，Critic 负责评价动作比平均水平好还是差。
+  \item \textbf{PPO}：仍然提高好动作概率、降低坏动作概率，但用 clipping 防止策略一次变化太大。
+  \item \textbf{GRPO}：对同一道题生成多份答案，用组内相对分数判断谁该被鼓励，省掉额外的价值模型（critic）。
+\end{itemize}
+
+例子：同一道数学题生成四个回答，奖励为
+\[
+[1,0,1,0].
+\]
+组平均奖励是 $0.5$，因此两个得分为 $1$ 的回答优势为正，模型会提高它们的生成概率；两个得分为 $0$ 的回答优势为负，模型会降低它们的生成概率。这就是 GRPO 中 ``Group Relative'' 的含义：不是只看绝对分数，而是看同组回答中谁相对更好。
+
+\subsection{AlphaGo：监督冷启动、自博弈与搜索}
+
+围棋状态空间极大，不能靠穷举搜索。AlphaGo 的思路可以概括为：
+\begin{enumerate}
+  \item \textbf{监督学习冷启动}：用人类棋谱训练策略网络，学习“这个局面下一般该怎么下”；
+  \item \textbf{自博弈强化学习}：让模型自己和自己下棋，产生更多高质量轨迹，继续改进策略；
+  \item \textbf{价值网络}：评估当前局面未来获胜概率；
+  \item \textbf{蒙特卡洛树搜索（MCTS）}：在当前局面往前推演若干步，用策略网络缩小搜索范围，用价值网络评估局面。
+\end{enumerate}
+
+记忆方式：
+\[
+\text{AlphaGo}=\text{策略网络}+\text{价值网络}+\text{MCTS}+\text{自博弈}.
+\]
+
+\subsection{RLHF 与 LLM}
+
+在 LLM 中，强化学习可用于对齐人类偏好。把生成过程看成 MDP：
+\begin{itemize}
+  \item 状态：当前 prompt 和已生成 token；
+  \item 动作：选择下一个 token；
+  \item 奖励：奖励模型给出的质量分数；
+  \item 策略：语言模型本身。
+\end{itemize}
+
+RLHF 流程：
+\begin{enumerate}
+  \item 监督微调得到初始可用模型；
+  \item 收集人类偏好，训练 reward model；
+  \item 用强化学习继续微调语言模型，使输出更符合偏好。
+\end{enumerate}
+
+\section{模型评估与泛化}
+
+\subsection{数据划分}
+
+标准划分：
+\[
+\text{训练集}+\text{验证集}+\text{测试集}.
+\]
+\begin{itemize}
+  \item 训练集：更新参数；
+  \item 验证集：调超参数、选择模型、观察过拟合；
+  \item 测试集：最后一次报告泛化性能，不能反复用来调参。
+\end{itemize}
+
+数据少时可用交叉验证：把数据分成 $K$ 份，轮流用一份做验证，其余做训练，最后平均性能。
+
+\subsection{分类指标}
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+指标 & 含义 \\
+\midrule
+Accuracy & 全部样本中预测正确的比例 \\
+Precision & 预测为正的样本中有多少是真的正 \\
+Recall & 真正的正样本中有多少被找出来 \\
+F1 & Precision 与 Recall 的调和平均 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+二分类混淆矩阵：
+\[
+\text{Precision}=\frac{TP}{TP+FP},\qquad
+\text{Recall}=\frac{TP}{TP+FN}.
+\]
+\[
+F1=\frac{2PR}{P+R}.
+\]
+
+类别不平衡时，Accuracy 可能误导。例如 99\% 都是负类，模型全预测负类也有 99\% accuracy，但对正类完全无用，此时更应看 Precision、Recall、F1 或 PR/AUC。
+
+\subsection{回归指标}
+
+\begin{itemize}
+  \item MSE：$\frac{1}{n}\sum_i(y_i-\hat y_i)^2$，对大误差惩罚更重；
+  \item MAE：$\frac{1}{n}\sum_i|y_i-\hat y_i|$，更抗异常值；
+  \item RMSE：$\sqrt{\text{MSE}}$，量纲与目标变量一致。
+\end{itemize}
+
+\subsection{Bias-Variance 视角}
+
+\begin{itemize}
+  \item 高偏差：模型太简单，训练集和验证集都差，欠拟合；
+  \item 高方差：模型太复杂，训练集好、验证集差，过拟合。
+\end{itemize}
+
+解决欠拟合：换更复杂模型、增加特征、训练更久。解决过拟合：增加数据、正则化、数据增强、早停、降低模型复杂度。
+
+\section{考试题型与答题模板}
+
+\subsection{题型结构}
+
+考试题型包括：\textbf{判断题、选择题、简答题、计算题、系统设计题}。
+
+\begin{itemize}
+  \item \textbf{判断题/选择题}：重点考概念辨析、模型适用场景、过拟合判断、优化算法特点、CNN/RNN/Transformer 等核心结构。
+  \item \textbf{简答题}：通常要求比较两个模型或解释一个机制，例如 SVM 与 Logistic Regression 的异同、LSTM 相比普通 RNN 的优势。
+  \item \textbf{计算题}：常见为朴素贝叶斯后验概率、线性回归梯度下降、CNN 感受野、评价指标等。
+  \item \textbf{系统设计题}：按“任务定义 $\to$ 数据 $\to$ 输入输出 $\to$ 数据处理 $\to$ 模型 $\to$ 训练与评估 $\to$ 部署反馈”的结构回答。
+\end{itemize}
+
+\subsection{判断题与选择题高频辨析}
+
+\begin{itemize}
+  \item \textbf{Logistic Regression} 适合分类任务。二分类用 sigmoid 输出 $P(y=1\mid x)$，多分类可扩展为 Softmax Regression。注意它叫“回归”，但常用于分类。
+  \item \textbf{K-Means 的初始中心会影响聚类结果}。K-Means 优化目标非凸，容易收敛到局部最优，所以不同初始化可能得到不同聚类。
+  \item \textbf{强化学习不是无监督学习}。它不依赖人工标注的标签，但依赖环境给出的奖励信号，是监督学习和无监督学习之外的第三类学习范式。
+  \item \textbf{神经网络层数增加通常会增强表征能力}，可以学习更复杂、更层次化的特征；但层数越深也越容易带来训练困难、过拟合、梯度消失/爆炸等问题。
+  \item \textbf{Pooling} 的作用是降低特征图空间尺寸、减少后续计算量，并增强一定的平移鲁棒性。Pooling 层本身通常没有可学习参数，但会减少后续层的参数量和计算量。
+  \item \textbf{SGD 不一定更稳定}。SGD 每次用单个样本或小批量估计梯度，更新噪声较大；优点是单次更新快、可处理大数据。Mini-batch SGD 常作为速度和稳定性的折中。
+  \item \textbf{过拟合曲线}：训练误差持续下降，但验证误差先下降后上升；或训练准确率很高、验证准确率明显较低。
+  \item \textbf{Momentum} 的核心是累积历史梯度方向，减少震荡并加速在一致方向上的更新。Adam 可以看作结合了一阶动量和自适应学习率思想。
+  \item \textbf{缓解过拟合}：增加数据、数据增强、L1/L2 正则化、Dropout、早停、降低模型复杂度。单纯增加隐藏层神经元数量通常会增加过拟合风险。
+  \item \textbf{序列预测任务}优先考虑 RNN、LSTM、GRU、Transformer 等序列模型；KNN、决策树、PCA 不是处理长序列依赖的典型首选模型。
+\end{itemize}
+
+\subsection{简答题模板}
+
+\subsubsection{SVM 和 Logistic Regression 的异同}
+
+\textbf{相同点}：
+\begin{itemize}
+  \item 都是监督学习中的分类模型，常用于二分类；
+  \item 线性版本的决策边界都可以写成 $w^\top x+b=0$；
+  \item 都可以加入正则化控制模型复杂度，也都可以扩展到非线性情形。
+\end{itemize}
+
+\textbf{不同点}：
+\begin{itemize}
+  \item Logistic Regression 是概率模型，直接建模 $P(y\mid x)$，常用交叉熵/负对数似然训练；
+  \item SVM 是最大间隔分类器，核心目标是在正确分类的同时最大化 margin，常用 hinge loss；
+  \item Logistic Regression 中所有样本都会影响损失；SVM 的决策边界主要由支持向量决定；
+  \item Logistic Regression 输出概率，便于解释置信度；SVM 默认输出分类边界距离，若要概率通常需要额外校准；
+  \item SVM 可通过核函数处理非线性分类，Logistic Regression 通常通过特征变换或神经网络扩展表达能力。
+\end{itemize}
+
+\subsubsection{从反向传播角度解释 LSTM 相比 RNN 的优势}
+
+普通 RNN 在时间维度上做反向传播（BPTT）时，梯度需要反复乘以同一类状态转移矩阵。序列很长时，连乘容易导致：
+\[
+\text{梯度消失} \quad \text{或} \quad \text{梯度爆炸}.
+\]
+因此普通 RNN 很难学习长期依赖。
+
+LSTM 引入\textbf{细胞状态}和\textbf{门控机制}：
+\begin{itemize}
+  \item 遗忘门决定保留多少旧记忆；
+  \item 输入门决定写入多少新信息；
+  \item 输出门决定当前时刻输出多少状态信息。
+\end{itemize}
+细胞状态提供了较稳定的误差传递路径，相当于给梯度提供“高速通道”，从而缓解长序列中的梯度消失问题，更适合建模长期依赖。注意：LSTM 只是缓解而不是彻底消除梯度问题，并且参数更多、计算更复杂。
+
+\subsection{计算题模板}
+
+\subsubsection{朴素贝叶斯后验概率}
+
+若样本特征为 $(x_1,x_2,x_3)$，类别为 $y$，朴素贝叶斯假设是在给定类别后各特征条件独立：
+\[
+P(y\mid x_1,x_2,x_3)
+=\frac{P(y)P(x_1\mid y)P(x_2\mid y)P(x_3\mid y)}
+{\sum_{c}P(c)P(x_1\mid c)P(x_2\mid c)P(x_3\mid c)}.
+\]
+
+做题时可先计算每个类别的未归一化分数：
+\[
+s_c=P(y=c)\prod_{j=1}^{3}P(x_j\mid y=c),
+\]
+再归一化：
+\[
+P(y=c\mid x)=\frac{s_c}{\sum_{c'}s_{c'}}.
+\]
+
+若使用拉普拉斯平滑：
+\[
+P(x_j=a\mid y=c)=\frac{N_{j,a,c}+\alpha}{N_c+\alpha|\mathcal{V}_j|},
+\]
+其中 $N_{j,a,c}$ 表示类别 $c$ 中第 $j$ 个特征取值为 $a$ 的样本数，$N_c$ 是类别 $c$ 的样本数，$|\mathcal{V}_j|$ 是第 $j$ 个特征可能取值个数。最后选择后验概率最大的类别：
+\[
+\hat y=\arg\max_c P(y=c\mid x).
+\]
+
+\subsubsection{线性回归的 Batch Gradient Descent}
+
+一维线性回归模型：
+\[
+\hat y=wx+b.
+\]
+常用损失：
+\[
+L(w,b)=\frac{1}{2n}\sum_{i=1}^{n}(\hat y_i-y_i)^2.
+\]
+梯度为：
+\[
+\frac{\partial L}{\partial w}=\frac{1}{n}\sum_{i=1}^{n}(\hat y_i-y_i)x_i,\qquad
+\frac{\partial L}{\partial b}=\frac{1}{n}\sum_{i=1}^{n}(\hat y_i-y_i).
+\]
+Batch Gradient Descent 每轮用全部样本计算梯度并更新：
+\[
+w \leftarrow w-\eta\frac{\partial L}{\partial w},\qquad
+b \leftarrow b-\eta\frac{\partial L}{\partial b}.
+\]
+
+若数据为 $(1,3),(2,5),(3,7)$，模型初始化为 $w=0,b=0$，学习率 $\eta=0.1$，迭代 $3$ 次，则：
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+轮次 & $\frac{\partial L}{\partial w}$ & $\frac{\partial L}{\partial b}$ & 更新后 $(w,b)$ \\
+\midrule
+1 & $-\frac{34}{3}$ & $-5$ & $(1.1333,\;0.5000)$ \\
+2 & $-5.0444$ & $-2.2333$ & $(1.6378,\;0.7233)$ \\
+3 & $-2.2437$ & $-1.0011$ & $(1.8621,\;0.8234)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+若题目给出新样本 $x_{\text{new}}$，则直接代入：
+\[
+\hat y_{\text{new}}=1.8621x_{\text{new}}+0.8234.
+\]
+
+\subsubsection{CNN 感受野计算}
+
+若每层卷积核大小为 $k_l$，步长为 $s_l$，第 $l$ 层感受野为 $R_l$，则：
+\[
+R_l=R_{l-1}+(k_l-1)\prod_{i=1}^{l-1}s_i,\qquad R_0=1.
+\]
+若三层卷积均为 $3\times 3$，步长均为 $1$，则：
+\[
+R_1=3,\qquad R_2=5,\qquad R_3=7.
+\]
+因此输出层单个像素对应输入图像上的感受野大小为 $7\times 7$。
+
+\subsection{系统设计题答题模板}
+
+系统设计题不要只写“用某个模型”，要完整说明\textbf{数据怎么来、输入输出是什么、模型是什么、怎么训练、怎么评估、怎么上线}。
+
+\subsubsection{通用答题结构}
+
+\begin{enumerate}
+  \item \textbf{任务定义}：明确是分类、回归、排序、聚类、推荐还是生成任务。
+  \item \textbf{数据来源}：说明训练数据、标签、用户行为、物品属性、日志等从哪里来。
+  \item \textbf{输入与输出}：输入是哪些特征，输出是类别、数值、概率、Top-$N$ 列表还是决策动作。
+  \item \textbf{数据处理}：清洗缺失值和异常值，去重，划分训练/验证/测试集，特征编码，文本/图像向量化，归一化或标准化。
+  \item \textbf{模型选择}：给出 baseline 和可升级模型，并说明为什么适合该任务。
+  \item \textbf{训练方法}：说明损失函数、优化算法、正则化、类别不平衡处理。
+  \item \textbf{评估指标}：分类看 Accuracy、Precision、Recall、F1、AUC；回归看 MSE、MAE、RMSE；推荐看 Recall@K、NDCG@K、CTR、转化率。
+  \item \textbf{部署与反馈}：上线为接口或批处理任务，监控性能，用新数据持续更新模型。
+\end{enumerate}
+
+\subsubsection{例：在线阅读平台的图书价格区间预测}
+
+任务：对新加入的图书进行价格区间预测，将图书分为低价（$<10$ 元）、中等（$10$--$50$ 元）、高价（$>50$ 元）三类。因此这是一个\textbf{多分类问题}。
+
+\textbf{数据}：
+\begin{itemize}
+  \item 图书属性：标题、简介、作者、出版社、出版日期、类别、页数、已有定价等；
+  \item 历史销售与阅读数据：点击量、收藏量、购买量、阅读时长、评分、完读率；
+  \item 标签：历史图书的真实价格区间（低价/中等/高价）。
+\end{itemize}
+
+\textbf{输入输出}：
+\[
+\text{输入：图书特征向量 }x
+\quad\Longrightarrow\quad
+\text{输出：}P(\text{低价}\mid x),P(\text{中等}\mid x),P(\text{高价}\mid x).
+\]
+最终选择概率最大的价格区间作为预测结果。
+
+\textbf{数据处理}：
+\begin{itemize}
+  \item 清洗缺失值、异常价格、重复图书；
+  \item 将出版日期转为书龄、是否新书等特征；
+  \item 将类别、出版社等离散特征做 one-hot 或 embedding；
+  \item 将标题和简介用 TF-IDF、Word2Vec、BERT embedding 等方式向量化；
+  \item 按时间或随机方式划分训练集、验证集、测试集，避免数据泄漏。
+\end{itemize}
+
+\textbf{模型}：
+\begin{itemize}
+  \item baseline：Logistic Regression / Softmax Regression，简单可解释；
+  \item 传统机器学习：决策树、随机森林、梯度提升树，适合表格特征；
+  \item 深度模型：文本编码器（如 BERT）加表格特征融合，再接 Softmax 分类层。
+\end{itemize}
+
+训练时使用交叉熵损失：
+\[
+L=-\sum_{c}y_c\log \hat p_c.
+\]
+评估指标可用 Accuracy、Macro-F1、混淆矩阵。如果三类样本不平衡，应重点看 Macro-F1。
+
+\subsubsection{例：在线阅读平台的个性化图书推荐}
+
+任务：对每个用户推荐最可能喜欢的图书，属于\textbf{推荐/排序问题}。
+
+\textbf{数据}：
+\begin{itemize}
+  \item 用户行为：浏览、点击、收藏、购买、阅读时长、完读率、评分；
+  \item 用户画像：历史偏好类别、常读作者、价格敏感度、活跃时间；
+  \item 图书属性：标题、简介、类别、作者、价格、热度、新旧程度。
+\end{itemize}
+
+\textbf{输入输出}：
+\[
+\text{输入：用户 }u\text{ 的特征和候选图书 }b\text{ 的特征}
+\quad\Longrightarrow\quad
+\text{输出：匹配分数 }s(u,b).
+\]
+对候选图书按 $s(u,b)$ 排序，输出 Top-$N$ 推荐列表。
+
+\textbf{模型}：
+\begin{itemize}
+  \item 冷启动阶段：基于内容推荐，利用图书类别、简介、作者与用户历史偏好做相似度匹配；
+  \item 有足够行为数据后：协同过滤、矩阵分解、双塔模型或深度排序模型；
+  \item 召回阶段先从大量图书中选出候选集，排序阶段再用更复杂模型精排。
+\end{itemize}
+
+\textbf{评估}：
+\begin{itemize}
+  \item 离线指标：Recall@K、Precision@K、NDCG@K；
+  \item 在线指标：点击率、阅读时长、收藏率、付费转化率、用户留存；
+  \item 上线后可用 A/B 测试比较新旧推荐系统效果。
+\end{itemize}
+
+\section{常见问答整理}
+
+\subsection*{Q1：机器学习四要素是什么？}
+
+数据、模型、损失函数、优化算法。数据提供经验，模型是假设空间，损失函数定义“好坏”，优化算法负责找到使损失小的参数。
+
+\subsection*{Q2：生成式模型和判别式模型区别？}
+
+生成式模型学习数据如何生成，常建模 $p(x,y)$ 或 $p(x\mid y)$；判别式模型直接学习分类边界或后验 $p(y\mid x)$。朴素贝叶斯偏生成式，Logistic Regression/SVM/神经网络分类器偏判别式。
+
+\subsection*{Q3：Logistic Regression 为什么用交叉熵？}
+
+因为输出是 Bernoulli 概率，最大化训练标签的似然等价于最小化负对数似然，即交叉熵。交叉熵比平方误差更适合概率分类，也与 softmax 多分类自然衔接。
+
+\subsection*{Q4：SVM 的核心是什么？}
+
+在正确分类的前提下最大化 margin。等价目标是最小化 $\|w\|^2$，软间隔版本用 hinge loss 允许少量样本违反间隔。
+
+\subsection*{Q5：反向传播到底在做什么？}
+
+它不是新的优化算法，而是高效求梯度的方法。先前向保存中间变量，再从输出层开始用链式法则把误差信号逐层传回，得到每个参数的梯度，最后仍用梯度下降更新。
+
+\subsection*{Q6：CNN 为什么适合图像？}
+
+局部连接关注小区域，参数共享让同一特征可在不同位置检测，feature map 保留空间结构，池化降低分辨率并增强平移鲁棒性。
+
+\subsection*{Q7：Transformer 相比 RNN 的关键优势？}
+
+Self-attention 让每个 token 可直接关注所有 token，长距离依赖路径短；所有位置可并行计算；multi-head 能从多个关系角度建模。缺点是注意力复杂度随序列长度平方增长。
+
+\subsection*{Q8：GAN、VAE、Diffusion 怎么区分？}
+
+GAN 靠生成器和判别器对抗，图像锐利但训练不稳；VAE 约束 latent distribution，空间连续但图像可能模糊；Diffusion 学反向去噪，质量高、训练稳但采样慢。
+
+\subsection*{Q9：强化学习和监督学习最大区别？}
+
+监督学习有现成标签；强化学习的“标签”来自 agent 与环境交互后的奖励，而且奖励可能延迟。强化学习学的是状态下该采取什么动作，使长期回报最大。
+
+\subsection*{Q10：RLHF 为什么需要奖励模型？}
+
+语言生成没有简单的标准答案。奖励模型用人类偏好排序学习“哪个回答更好”，再给语言模型输出打分，最后用强化学习让模型更偏向高分回答。
+
+\end{document}
